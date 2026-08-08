@@ -1,0 +1,13 @@
+ cd C:\Program Files\NetBeans-22\netbeans\java\maven\bin
+
+mvn install:install-file -Dfile=C:\projetos\java\2026\isSqlV03\target\isSqlV03-1.0-SNAPSHOT.jar -DgroupId=com.intersys -DartifactId=isSqlV03 -Dversion=1.0-SNAPSHOT -Dpackaging=jar
+
+
+mvn install:install-file -Dfile=C:\projetos\java\2026\isSqlV03\target\isSqlV03-1.0-SNAPSHOT.jar -DgroupId=com.intersys -DartifactId=isSqlV03 -Dversion=1.0-SNAPSHOT -Dpackaging=jar
+
+		<dependency>
+			<groupId>com.intersys</groupId>
+			<artifactId>isSqlV03</artifactId>
+			<version>1.0-SNAPSHOT</version>
+		</dependency>
+

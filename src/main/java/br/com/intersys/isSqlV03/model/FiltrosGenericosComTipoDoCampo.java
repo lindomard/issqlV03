@@ -3,6 +3,7 @@ package br.com.intersys.isSqlV03.model;
 public class FiltrosGenericosComTipoDoCampo {
 
 	private String nomeDoCampo;
+	private String nomeDoCampoBd;
 	private String condicao ="=";
 	private String valor;
 	private int grupoDados = 1;
@@ -14,13 +15,14 @@ public class FiltrosGenericosComTipoDoCampo {
 
 	}
 
-	public FiltrosGenericosComTipoDoCampo(String nomeDoCampo, String condicao, String valor, int grupoDados, String tipoLigacao, String tipoDoCampo) {
+	public FiltrosGenericosComTipoDoCampo(String nomeDoCampo, String condicao, String valor, int grupoDados, String tipoLigacao, String tipoDoCampo,String nomeDoCampoBd) {
 		this.nomeDoCampo = nomeDoCampo;
 		this.condicao = condicao;
 		this.valor = valor;
 		this.grupoDados = grupoDados;
 		this.tipoLigacao = tipoLigacao;
 		this.tipoDoCampo = tipoDoCampo;
+		this.nomeDoCampoBd = nomeDoCampoBd;
 	}
 
 	public String getNomeDoCampo() {
@@ -77,5 +79,13 @@ public class FiltrosGenericosComTipoDoCampo {
 
 	public void setProcessado(boolean processado) {
 		this.processado = processado;
+	}
+
+	public String getNomeDoCampoBd() {
+		return nomeDoCampoBd;
+	}
+
+	public void setNomeDoCampoBd(String nomeDoCampoBd) {
+		this.nomeDoCampoBd = nomeDoCampoBd;
 	}
 }

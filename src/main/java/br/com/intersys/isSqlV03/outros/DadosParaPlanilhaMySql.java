@@ -33,8 +33,11 @@ public class DadosParaPlanilhaMySql {
 
 
             String mNomeApelido = filterFieldsList.get(i).getFieldApelido();
+            String mNomeTabela = filterFieldsList.get(i).getTabelaAlias().toLowerCase();
             int mIndex2 = IntStream.range(0, definicoesDosCamposModelNovoList.size())
-                    .filter(x -> definicoesDosCamposModelNovoList.get(x).getNomeCampoApelido().equals(mNomeApelido))
+                    .filter(x -> definicoesDosCamposModelNovoList.get(x).getNomeCompletoCampo().toLowerCase().equals(mNomeApelido.toLowerCase())
+                    &&  definicoesDosCamposModelNovoList.get(x).getNomeTabelaAlias().toLowerCase().equals(mNomeTabela.toLowerCase())
+                    )
                     .findFirst()
                     .orElse(-1);
 
@@ -121,20 +124,6 @@ public class DadosParaPlanilhaMySql {
 
         }
 
-        mIndex2 = IntStream.range(0, filterFieldsList.size())
-                .filter(x -> filterFieldsList.get(x).getFieldApelido().equals("separadoPor"))
-                .findFirst()
-                .orElse(-1);
-        if (mIndex2 < 0) {
-
-
-            pComando += mVirg + " '' as separado_por ";
-            pCabecalho += mVirg + "'separado_por' as separado_por";
-            mVirg = ",";
-            pSelectConcat += mCompl + "eventos";
-            mCompl = ",';',";
-
-        }
         pComando = "select " + pNomeTabela + "." + mSigla + "id as id " + pComando + pFrom;
 
 

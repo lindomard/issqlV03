@@ -10,6 +10,7 @@ public class CamposDaTabela {
 
     private String novoNome;
     private String nomeTabela;
+    private String nomeTabelaAlias;
     private String nomeCompletoCampo;
     private boolean eFormula=false;
     private boolean eChavePrimaria=false;
@@ -466,5 +467,13 @@ public class CamposDaTabela {
 
     public void setCalculado(boolean calculado) {
         this.calculado = calculado;
+    }
+
+    public String getNomeTabelaAlias() {
+        return nomeTabelaAlias;
+    }
+
+    public void setNomeTabelaAlias(String nomeTabelaAlias) {
+        this.nomeTabelaAlias = nomeTabelaAlias;
     }
 }

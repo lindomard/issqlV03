@@ -49,19 +49,27 @@ public class PegarDadosModel {
 
 
         SqlJoinBuilderApp sqlJoinBuilderApp = new SqlJoinBuilderApp();
-        String mComando = sqlJoinBuilderApp.buildSelectWithAllJoins(targetClass);
+        String mComando = sqlJoinBuilderApp.buildSelectWithAllJoins("root",targetClass);
+                System.out.println("comando 53 " + mComando);
         this.camposJoinList = sqlJoinBuilderApp.camposJoinsList;
-        System.out.println(mComando);
+//        System.out.println(mComando);
 
         scanFields(targetClass, new HashSet<>(), targetClass.getName());
 
         ValidarCamposSelecionados validarCamposSelecionados = new ValidarCamposSelecionados();
 
-        this.fVerCamposOrder(parametrosDados);
 
 
         parametrosDados.setFilterFields(validarCamposSelecionados.validarCamposSelecionados(camposDaTabelaList, parametrosDados.getFilterFields()));
 
+        this.fVerCamposOrder(parametrosDados);
+        if (parametrosDados.getOrderFields()!=null && parametrosDados.getOrderFields().size()>0) {
+            parametrosDados.setFilterFields(validarCamposSelecionados.validarCamposSelecionados(camposDaTabelaList, parametrosDados.getFilterFields()));
+        }
+        if (parametrosDados.getFilterFields()==null || parametrosDados.getFilterFields().size()<1) {
+            parametrosDados.setFilterFields(validarCamposSelecionados.validarCamposSelecionados(camposDaTabelaList, parametrosDados.getFilterFields()));
+
+        }
 
         FiltrosModel filtrosModel = new FiltrosModel();
 //        String caminhoRelacionamento = "";
@@ -72,11 +80,17 @@ public class PegarDadosModel {
         GerarSqlJpa gerarSqlJpa = new GerarSqlJpa();
         gerarSqlJpa.bancoDadosPadrao = parametrosDados.getBancoPadrao();
 
-        String mFiltrosDiretos = gerarSqlJpa.buildComfiltros(targetClass,
-                fFiltrosGenericosParaComtipo(parametrosDados));
 
-        fVerJoins(parametrosDados.getFilterFields());
+        String mFiltrosDiretos = gerarSqlJpa.buildComfiltrosNovo( targetClass,camposJoinList, fFiltrosGenericosParaComtipo(parametrosDados));
 
+//            gerarSqlJpa.buildComfiltros(targetClass,
+        //              fFiltrosGenericosParaComtipo(parametrosDados));
+
+
+        fAdicionarFieldsJoins(parametrosDados);
+
+
+//        String mFiltrosDiretos = "";
 
 /*        public static CadrelpadCabDTO fCamposDoObjeto(Class<?> pClassEntra,
                 ParametrosDados parametrosDados
@@ -85,11 +99,19 @@ public class PegarDadosModel {
 
         filtrosModel.setCamposParaSelect(new MontarSelect().montarSelect(parametrosDados.getFilterFields()));
 
-        String mInnerJoin = "";
+        filtrosModel.setCamposParaSelect(
+                filtrosModel.getCamposParaSelect() +
+                        fAdicionarSeparadoPor(parametrosDados));
+        String mInnerJoin = fAdicionarJoins(parametrosDados.getFilterFields());
+
+/*
         for (TabelasJoin tabelasJoin : tabelasJoinList) {
             mInnerJoin += tabelasJoin.getSql();
 
         }
+*/
+
+        fVerJoins(parametrosDados.getFilterFields());
 
         filtrosModel.setComandoSql("select " + filtrosModel.getCamposParaSelect() + " from " + tabelasChaveId.get(0).getNomeTabela() + " root " + mInnerJoin + " where 1=1 " + mFiltrosDiretos);
 
@@ -112,6 +134,70 @@ public class PegarDadosModel {
         return filtrosModel;
 
     }
+
+
+    private void fAdicionarFieldsJoins(ParametrosDados parametrosDados) {
+
+        for (CamposJoin camposJoin : camposJoinList) {
+
+            if (camposJoin.getNivel() == 0) {
+
+                String mNomeCampo = camposJoin.getCampoPai();
+                int mIndexVirg = mNomeCampo.indexOf(".");
+                if (mIndexVirg > -1) {
+                    mNomeCampo = mNomeCampo.substring(mIndexVirg + 1, mNomeCampo.length());
+                }
+
+                TipoDoCampoModel tipoDoCampoModel = this.fCampoFilterFieldsExiste(parametrosDados, mNomeCampo);
+                if (!tipoDoCampoModel.isExiste()) {
+
+                    FilterFields filterFields = new FilterFields();
+                    filterFields.setFieldName(mNomeCampo);
+                    filterFields.setFieldApelido(mNomeCampo);
+                    filterFields.setNomeCampoNovo(mNomeCampo);
+                    filterFields.setTabela("root");
+                    filterFields.setTabelaAlias("root");
+                    parametrosDados.getFilterFields().add(filterFields);
+
+                }
+            }
+        }
+
+    }
+
+
+    private String fAdicionarSeparadoPor(ParametrosDados parametrosDados) {
+
+        if (parametrosDados.getSeparadoPor() != null && parametrosDados.getSeparadoPor().length() > 1) {
+            TipoDoCampoModel tipoDoCampoModel = this.fCampoExiste(this.camposDaTabelaList, parametrosDados.getSeparadoPor());
+            if (tipoDoCampoModel.isExiste()) {
+                fAdicionarCasoNaoExite(parametrosDados, (parametrosDados.getSeparadoPor().replace(tipoDoCampoModel.getNomeDoCampoApelido(),tipoDoCampoModel.getNomeDoCampo())));
+                return "," + tipoDoCampoModel.getNomeDoCampo() + " as separado_por ";
+            }
+        }
+        return ", ' ' as separado_por";
+    }
+
+    // inicio
+    private void fAdicionarCasoNaoExite(ParametrosDados parametrosDados, String pNomeCampo) {
+
+
+        TipoDoCampoModel tipoDoCampoModel = this.fCampoFilterFieldsExiste(parametrosDados, pNomeCampo);
+        if (!tipoDoCampoModel.isExiste()) {
+            FilterFields filterFields = new FilterFields();
+            filterFields.setFieldName(pNomeCampo);
+            filterFields.setFieldApelido(pNomeCampo);
+            filterFields.setNomeCampoNovo(pNomeCampo);
+            filterFields.setTabelaAlias((pNomeCampo.indexOf(".")>-1 ? pNomeCampo.substring(0,pNomeCampo.indexOf(".")) : "").toLowerCase());
+            filterFields.setTabela((pNomeCampo.indexOf(".")>-1 ? pNomeCampo.substring(0,pNomeCampo.indexOf(".")) : "").toLowerCase());
+            parametrosDados.getFilterFields().add(filterFields);
+
+        }
+    }
+
+
+    // termino
+
 
     private void fVerJoins(List<FilterFields> filterFieldsList) {
         for (FilterFields filterFields : filterFieldsList) {
@@ -167,13 +253,17 @@ public class PegarDadosModel {
 
 
     private void fVerCamposOrder(ParametrosDados parametrosDados) {
-        for (OrderFields orderField : parametrosDados.getOrderFields()) {
-            if (!this.fExisteFieldsFields(parametrosDados.getFilterFields(), orderField.getFieldApelido())) {
-                FilterFields filterFields = new FilterFields();
-                filterFields.setFieldApelido(orderField.getFieldApelido());
-                parametrosDados.getFilterFields().add(filterFields);
-            }
+        if (parametrosDados.getOrderFields() != null) {
+            for (OrderFields orderField : parametrosDados.getOrderFields()) {
+                if (!this.fExisteFieldsFields(parametrosDados.getFilterFields(), orderField.getFieldApelido())) {
+                    FilterFields filterFields = new FilterFields();
+                    filterFields.setFieldApelido(orderField.getFieldApelido());
+                    parametrosDados.getFilterFields().add(filterFields);
+//                    fAdicionarCasoNaoExite(parametrosDados, tipoDoCampoModel.getNomeDoCampo());
 
+
+                }
+            }
         }
 
 
@@ -248,6 +338,7 @@ public class PegarDadosModel {
 
                             filterFields.setTamanho(0.0);
 
+
                             filterFieldsList.add(filterFields);
                         }
                     }
@@ -266,7 +357,7 @@ public class PegarDadosModel {
 
 
             DadosPlanilha dadosPlanilha;
-            if (dadosParaConexaoModel.getpBanco() == 1) {
+            if (dadosParaConexaoModel.getDbeUrl().contains("oracle")) {
                 dadosPlanilha = DadosParaPlanilhaOracle.CamposParaPlaninhaOracle(
                         this.camposDaTabelaList, parametrosDados.getFilterFields(),
                         pClassEntra.getAnnotation(Table.class).name()
@@ -307,9 +398,9 @@ public class PegarDadosModel {
 
             Connection conn = null;
 
-            System.out.println("url " + dadosParaConexaoModel.getDbeUrl());
-            System.out.println("usuario " + dadosParaConexaoModel.getDbeUsuario());
-            System.out.println("senha  " + dadosParaConexaoModel.getDbeSenha());
+//            System.out.println("url " + dadosParaConexaoModel.getDbeUrl());
+//            System.out.println("usuario " + dadosParaConexaoModel.getDbeUsuario());
+//            System.out.println("senha  " + dadosParaConexaoModel.getDbeSenha());
 
             if (dadosParaConexaoModel.getDbeUrl().indexOf("mysql") > 0) {
                 fGerarMySqlPorSqlResult(dadosParaConexaoModel, dadosPlanilha.getComandoSql(), mNomeArqCsv);
@@ -518,6 +609,7 @@ public class PegarDadosModel {
                     filterFields.setFieldName(filtrosModel.getCamposDefaultParaRelatorioList().get(i).getNomeCampoOriginal());
                     filterFields.setTamanho(0.0);
 
+
                     filterFieldsList.add(filterFields);
                 }
             } else {
@@ -534,6 +626,7 @@ public class PegarDadosModel {
                                         filtrosModel.getDefinicoesDosCampos().get(i).getNovoNome().length() > 0 ?
                                         filtrosModel.getDefinicoesDosCampos().get(i).getNovoNome() : filtrosModel.getDefinicoesDosCampos().get(i).getNomeCampoApelido()));
                         filterFields.setTamanho(0.0);
+
 
                         filterFieldsList.add(filterFields);
                     }
@@ -609,13 +702,12 @@ public class PegarDadosModel {
 
     }
 
+    private static String getAlias(String name) {
+        return name.replaceAll("[^a-zA-Z0-9]", "").toLowerCase() ;
+    }
 
-    public void scanFields(Class<?> clazz, Set<Class<?>> visited, String fieldName) {
+    public void scanFields(Class<?> clazz, Set<Class<?>> visited, String className) {
         // Prevent infinite loops if entities have bidirectional relationships
-
-        if (clazz != null) {
-            fAdicionarJoinsNovo(clazz);
-        }
 
 
         if (clazz == null || visited.contains(clazz) || clazz.getName().startsWith("java.")) {
@@ -631,10 +723,11 @@ public class PegarDadosModel {
             Table table = clazz.getAnnotation(Table.class);
             if (!table.name().isEmpty()) {
                 if (tabelasChaveId.size() < pNivel + 1) {
-                    tabelasChaveId.add(new TabelaChaveId(table.name(), fieldName, mChaveId));
+                    tabelasChaveId.add(new TabelaChaveId(table.name(),getAlias(className), getAlias(className), mChaveId));
                 } else {
                     tabelasChaveId.get(pNivel).setNomeTabela(table.name());
-                    tabelasChaveId.get(pNivel).setNomeTabelaField(fieldName);
+                    tabelasChaveId.get(pNivel).setNomeTabelaField(getAlias(className));
+                    tabelasChaveId.get(pNivel).setNomeTabelaAlias(getAlias(className));
                     tabelasChaveId.get(pNivel).setChaveId(mChaveId);
                 }
 
@@ -656,9 +749,9 @@ public class PegarDadosModel {
 
             // 2. Check if the field is a Collection holding a child entity (e.g., List<Product>)
 
-            System.out.println("is primitive " + field.getType().isPrimitive());
-            System.out.println("get name " + field.getType().getName());
-            System.out.println("get type name " + field.getType().getName());
+//            System.out.println("is primitive " + field.getType().isPrimitive());
+//            System.out.println("get name " + field.getType().getName());
+//            System.out.println("get type name " + field.getType().getName());
 
 
             if (Collection.class.isAssignableFrom(field.getType()) && !field.getType().equals(Byte[].class)
@@ -669,12 +762,8 @@ public class PegarDadosModel {
                     // Recursive call to scan the child/relationship class fields
 
 
-                    fAdicionarJoins(field);
-//                    fAdicionarJoinsNovo(clazz);
-
-
                     pNivel++;
-                    scanFields(actualChildClass, visited, field.getName());
+                    scanFields(actualChildClass, visited, field.getName() );
                     pNivel--;
                     //                  tabelas.remove(pNivel);
                 }
@@ -688,8 +777,6 @@ public class PegarDadosModel {
                     && !field.getType().getName().startsWith("java.")) {
 
 
-                fAdicionarJoins(field);
-                fAdicionarJoinsNovo(clazz);
                 pNivel++;
                 scanFields(field.getType(), visited, field.getName());
                 pNivel--;
@@ -705,10 +792,11 @@ public class PegarDadosModel {
 
             if (!table.name().isEmpty()) {
                 if (tabelasChaveId.size() < pNivel + 1) {
-                    tabelasChaveId.add(new TabelaChaveId(table.name(), fieldName, mChaveId));
+                    tabelasChaveId.add(new TabelaChaveId(table.name(), className, className, mChaveId));
                 } else {
                     tabelasChaveId.get(pNivel).setNomeTabela(table.name());
-                    tabelasChaveId.get(pNivel).setNomeTabelaField(fieldName);
+                    tabelasChaveId.get(pNivel).setNomeTabelaField(className);
+                    tabelasChaveId.get(pNivel).setNomeTabelaAlias(className);
                     tabelasChaveId.get(pNivel).setChaveId(mChaveId);
                 }
 
@@ -738,7 +826,7 @@ public class PegarDadosModel {
     private void fAdicionarJoinsNovo(Class<?> clazz) {
 
         String sourceTable = getTableName(clazz);
-        System.out.println("ENTIDADE: " + clazz.getSimpleName() + " (Tabela: " + sourceTable + ")");
+//        System.out.println("ENTIDADE: " + clazz.getSimpleName() + " (Tabela: " + sourceTable + ")");
 
         boolean hasJoins = false;
 
@@ -753,10 +841,10 @@ public class PegarDadosModel {
                 String fkColumn = joinColumn.name();
                 String refColumn = joinColumn.referencedColumnName();
 
-                System.out.println("  └── [JOIN DIRETO]");
-                System.out.println("      Tipo: " + relType);
-                System.out.println("      Atributo: " + field.getName());
-                System.out.println("      SQL Join: " + sourceTable + "." + fkColumn + " = " + targetTable + "." + refColumn);
+                //System.out.println("  └── [JOIN DIRETO]");
+//                System.out.println("      Tipo: " + relType);
+//                System.out.println("      Atributo: " + field.getName());
+//                System.out.println("      SQL Join: " + sourceTable + "." + fkColumn + " = " + targetTable + "." + refColumn);
             } else if (field.isAnnotationPresent(OneToOne.class)) {
                 OneToOne oneToOne = field.getAnnotation(OneToOne.class);
                 if (!oneToOne.mappedBy().isEmpty()) {
@@ -764,176 +852,21 @@ public class PegarDadosModel {
                     Class<?> targetClass = field.getType();
                     String targetTable = getTableName(targetClass);
 
-                    System.out.println("  └── [JOIN BIDIRECIONAL]");
-                    System.out.println("      Tipo: ONE_TO_ONE (mapeado por: " + oneToOne.mappedBy() + ")");
-                    System.out.println("      Atributo: " + field.getName());
-                    System.out.println("      Tabela Relacionada: " + targetTable);
+//                    System.out.println("  └── [JOIN BIDIRECIONAL]");
+                    //                  System.out.println("      Tipo: ONE_TO_ONE (mapeado por: " + oneToOne.mappedBy() + ")");
+//                    System.out.println("      Atributo: " + field.getName());
+//                    System.out.println("      Tabela Relacionada: " + targetTable);
                 }
             }
         }
-
+/*
         if (!hasJoins) {
             System.out.println("  └── Sem relacionamentos de JOIN diretos declarados nesta entidade.");
         }
-
+*/
         System.out.println();
     }
 
-
-    private void fAdicionarJoins(Field field) {
-//        camposJoinList.clear();
-        System.out.println("nome do joins " + field.getName());
-        System.out.println("nome do joins " + field.getName());
-        if (field.isAnnotationPresent(JoinTable.class)) {
-            CamposJoin camposJoin = new CamposJoin();
-
-            JoinTable joinTable = field.getAnnotation(JoinTable.class);
-            fVerTipoJoins(field, camposJoin);
-
-            camposJoin.setTabelaFilho(joinTable.name());
-            camposJoin.setTabelaFilhoCatalog(joinTable.catalog());
-
-            camposJoin.setTabelaPai(tabelasChaveId.get(pNivel).getNomeTabela());
-            camposJoin.setCampoPai(tabelasChaveId.get(pNivel).getChaveId());
-
-            // Get values from the joinColumns array
-            for (JoinColumn joinColumn : joinTable.joinColumns()) {
-                camposJoin.setCampoFilho(joinColumn.name());
-
-                String mChaveIdMaster = joinColumn.referencedColumnName();
-                mChaveIdMaster = (mChaveIdMaster == null || mChaveIdMaster.length() < 1)
-                        ? mChaveIdMaster : tabelasChaveId.get(pNivel).getChaveId();
-
-//                camposJoinList.add(camposJoin);
-            }
-
-
-            // Get values from the inverseJoinColumns array
-
-
-            for (JoinColumn inverseColumn : joinTable.inverseJoinColumns()) {
-                CamposJoin camposJoin1 = new CamposJoin();
-
-                camposJoin1.setTabelaFilho(fPegarNomeTabelaDoField(field));
-                camposJoin1.setTabelaFilhoCatalog(fPegarNomeTabelaDoFieldCatalog(field));
-                camposJoin1.setTabelaPai(camposJoin.getTabelaFilho());
-                camposJoin1.setCampoFilho(fPegarNomeChaveId(field));
-                camposJoin1.setCampoPai(inverseColumn.name());
-
-                if (field.isAnnotationPresent(OneToOne.class)
-                        || field.isAnnotationPresent(ManyToOne.class)) {
-                    String tabelaFilhoTemp = camposJoin1.getTabelaFilho();
-                    String campoFilhoTemp = camposJoin1.getCampoFilho();
-
-                    camposJoin1.setTabelaFilho(camposJoin1.getTabelaPai());
-                    camposJoin1.setCampoFilho(camposJoin1.getCampoFilho());
-
-                    camposJoin1.setTabelaPai(tabelaFilhoTemp);
-                    camposJoin1.setCampoPai(campoFilhoTemp);
-
-                }
-
-
-                if (this.pNivel == 0 &&
-                        (field.isAnnotationPresent(OneToOne.class) || field.isAnnotationPresent(ManyToOne.class))) {
-                    this.fAdicionarCamposCasoNaoExista(camposJoin1.getCampoPai(), camposJoin1.getTabelaPai());
-                }
-
-/*
-                camposJoin1.setSql(" ( exists ( Select " + camposJoin1.getCampoFilho()
-                        + " from " + camposJoin1.getTabelaFilho() + "  where  " +
-                        camposJoin1.getTabelaFilho() + "." + camposJoin1.getCampoFilho()
-                        + " = " + camposJoin1.getTabelaPai() + "." + camposJoin1.getCampoPai() + " ) )");
-*/
-
-
-                camposJoin.setSql(" ( exists ( Select " + camposJoin.getCampoFilho()
-                        + " from " + camposJoin.getTabelaFilho()
-                        + "," + camposJoin1.getTabelaFilho() + "  where  " +
-                        camposJoin.getTabelaFilho() + "." + camposJoin.getCampoFilho()
-                        + " = " + camposJoin.getTabelaPai() + "." + camposJoin.getCampoPai()
-                        + " and " +
-                        camposJoin1.getTabelaFilho() + "." + camposJoin1.getCampoFilho()
-                        + " = " + camposJoin1.getTabelaPai() + "." + camposJoin1.getCampoPai()
-
-                        + " [cpl] ) )");
-
-
-                camposJoinList.add(camposJoin);
-
-                break;
-            }
-
-        } else if (field.isAnnotationPresent(JoinColumn.class)) {
-
-
-            JoinColumn joinColumnsAnnotation = field.getAnnotation(JoinColumn.class);
-
-
-            CamposJoin camposJoin = new CamposJoin();
-            fVerTipoJoins(field, camposJoin);
-// inicio
-            if (field.isAnnotationPresent(OneToOne.class) && !field.getAnnotation(OneToOne.class).mappedBy().isEmpty()) {
-                camposJoin = fPreencherCondicoesOneToOne(field);
-            }
-
-
-// termino
-
-            /*
-//            field.isAnnotationPresent(OneToMany.class) ||
-            if (field.isAnnotationPresent(OneToMany.class)) {
-                camposJoin.setCampoFilho(joinColumnsAnnotation.referencedColumnName());
-                camposJoin.setCampoPai(joinColumnsAnnotation.name());
-                camposJoin.setTabelaFilho(fPegarNomeTabelaDoField(field));
-                camposJoin.setTabelaPai(tabelasChaveId.get(pNivel).getNomeTabela());
-
-            } else {
-                camposJoin.setCampoPai(joinColumnsAnnotation.referencedColumnName());
-                camposJoin.setCampoFilho(joinColumnsAnnotation.name());
-                camposJoin.setTabelaPai(fPegarNomeTabelaDoField(field));
-                camposJoin.setTabelaFilho(tabelasChaveId.get(pNivel).getNomeTabela());
-
-
-            }
-
-
-
-*/
-
-            if (this.pNivel == 0 &&
-                    (field.isAnnotationPresent(OneToOne.class) || field.isAnnotationPresent(ManyToOne.class))) {
-                this.fAdicionarCamposCasoNaoExista(camposJoin.getCampoFilho(), camposJoin.getTabelaFilho());
-            }
-//            camposJoin.setCampoPai(tabelasChaveId.get(pNivel).getChaveId());
-            if (pNivel > 0 && camposJoinList.size() > 0) {
-                tabelasChaveId.get(pNivel).setChaveIdRefer(
-                        camposJoinList.get(camposJoinList.size() - 1).getCampoFilho());
-//                tabelasChaveId.get(pNivel).setChaveIdRefer(obterNomeJoinColumn(field, tabelasChaveId.get(pNivel).getNomeTabelaField()));
-            }
-//lindomar
-
-//lindoamr
-            // Get values from the joinColumns array
-
-
-            camposJoin.setSql(" ( exists ( Select " + camposJoin.getCampoFilho()
-                    + " from " + fTabelasPrimarias(this.tabelasChaveId, this.pNivel)
-                    + camposJoin.getTabelaFilho() + "  where  "
-                    + fCondicoesPrimarias(this.tabelasChaveId, this.pNivel)
-                    + camposJoin.getTabelaFilho() + "." + camposJoin.getCampoFilho()
-                    + " = " + camposJoin.getTabelaPai() + "." + camposJoin.getCampoPai() + "  [cpl]  ) )");
-
-            camposJoinList.add(camposJoin);
-
-
-            // Get values from the inverseJoinColumns array
-
-
-        }
-
-
-    }
 
     private CamposJoin fPreencherCondicoesOneToOne(Field field) {
         CamposJoin camposJoin = new CamposJoin();
@@ -995,7 +928,10 @@ public class PegarDadosModel {
             DadosDoCampo dadosDoCampo = null;
 
             try {
-                dadosDoCampo = gson.fromJson(col.columnDefinition(), DadosDoCampo.class);
+                String mDefinicao = (col.columnDefinition()==null || col.columnDefinition().length()<1)
+                ? "{ 'descricao':'Nome','definicao':'VARCHAR','tamanhoRelPixel':'50','tamanhoRelFixo':'3','ordemRel':'2','ordemPesqPor':'2','ordemLista':'2','alinha':'C' }"
+                        : col.columnDefinition();
+                dadosDoCampo = gson.fromJson(mDefinicao, DadosDoCampo.class);
 
             } catch (Exception e) {
 
@@ -1012,6 +948,7 @@ public class PegarDadosModel {
             camposDaTabela.setNomeCampoApelido(field.getName());
             camposDaTabela.setNomeCampo(col.name());
             camposDaTabela.setNovoNome("");
+
             List<CamposJoin> camposJoinList1 = new ArrayList<>();
             for (CamposJoin camposJoin : camposJoinList) {
                 camposJoinList1.add(camposJoin);
@@ -1036,15 +973,22 @@ public class PegarDadosModel {
 
             camposDaTabela.seteTransient(field.isAnnotationPresent(Transient.class));
             camposDaTabela.setNomeTabela(tabelasChaveId.get(pNivel).getNomeTabela());
+
+
+            camposDaTabela.setNovoNome(pNivel < 1 ? camposDaTabela.getNomeCampo() : tabelasChaveId.get(pNivel).getNomeTabelaAlias() + camposDaTabela.getNomeCampo());
+
             String mNomeCompleto = "";
             for (int i = 1; i <= pNivel; i++) {
-                if (camposDaTabela.getNomeCampoApelido().equals("puId")) {
-                    System.out.println("achou o campo puid");
-                }
-                mNomeCompleto += tabelasChaveId.get(i).getNomeTabelaField() + ".";
+                mNomeCompleto += (mNomeCompleto.length()>0 ? "." : "")+ tabelasChaveId.get(i).getNomeTabelaAlias() ;
+
 
             }
-            camposDaTabela.setNomeCompletoCampo(mNomeCompleto + camposDaTabela.getNomeCampoApelido());
+
+            camposDaTabela.setNomeTabelaAlias(mNomeCompleto.length()>0 ? mNomeCompleto : "root");
+            camposDaTabela.setNomeCompletoCampo(mNomeCompleto+(mNomeCompleto.length()>0 ? "." : "")
+                    + camposDaTabela.getNomeCampoApelido());
+
+
             camposDaTabela.seteFormula(false);
             camposDaTabela.seteChavePrimaria(field.isAnnotationPresent(Id.class));
             if (field.isAnnotationPresent(Id.class)) {
@@ -1215,21 +1159,42 @@ public class PegarDadosModel {
 
     private TipoDoCampoModel fCampoExiste(List<CamposDaTabela> camposDaTabelaList, String pNomeCampo) {
 
+
         TipoDoCampoModel tipoDoCampoModel = new TipoDoCampoModel();
 
         if (camposDaTabelaList != null) {
             CamposDaTabela campos = camposDaTabelaList.stream()
-                    .filter(campo -> pNomeCampo.equals(campo.getNomeCompletoCampo())
+                    .filter(campo -> pNomeCampo.toLowerCase().equals(campo.getNomeCompletoCampo().toLowerCase())
                             && campo.geteTransient() == false)
                     .findAny()
                     .orElse(null);
             if (campos != null) {
                 tipoDoCampoModel.setExiste(true);
                 tipoDoCampoModel.setTipoDoCampo(campos.getDataType());
+                tipoDoCampoModel.setNomeDoCampo(campos.getNomeCampo());
+                tipoDoCampoModel.setNomeDoCampoApelido(campos.getNomeCampoApelido());
+
             }
         }
         return tipoDoCampoModel;
     }
+
+    private TipoDoCampoModel fCampoFilterFieldsExiste(ParametrosDados parametrosDados, String pNomeCampo) {
+
+        TipoDoCampoModel tipoDoCampoModel = new TipoDoCampoModel();
+
+        if (parametrosDados.getFilterFields() != null) {
+            FilterFields campos = parametrosDados.getFilterFields().stream()
+                    .filter(campo -> pNomeCampo.equals(campo.getFieldName()))
+                    .findAny()
+                    .orElse(null);
+            if (campos != null) {
+                tipoDoCampoModel.setExiste(true);
+            }
+        }
+        return tipoDoCampoModel;
+    }
+
 
 // inicio
 
@@ -1278,8 +1243,8 @@ public class PegarDadosModel {
             }
 
 
-            System.out.println("console message " + exception.getMessage());
-            System.out.println("console cause " + exception.getCause());
+//            System.out.println("console message " + exception.getMessage());
+//            System.out.println("console cause " + exception.getCause());
             response.setError("erro ao gravar cadrelpad");
             response.setMessageProgramador(exception.getMessage());
 
@@ -1382,17 +1347,17 @@ public class PegarDadosModel {
         }
 
 
-        System.out.println("Database " + mDatabaseTabela);
-        System.out.println("mTab01 " + mTab02Pai);
-        System.out.println("mTab02 " + mTab01Filho);
-        System.out.println("mForeing Key " + mNomeForeingKey);
-        for (int i = 0; i < mTab02PaiCampos.length; i++) {
-            System.out.println("Campos Tabela 01 " + mTab02PaiCampos[i]);
-        }
+//        System.out.println("Database " + mDatabaseTabela);
+//        System.out.println("mTab01 " + mTab02Pai);
+//        System.out.println("mTab02 " + mTab01Filho);
+//        System.out.println("mForeing Key " + mNomeForeingKey);
+//        for (int i = 0; i < mTab02PaiCampos.length; i++) {
+        //          System.out.println("Campos Tabela 01 " + mTab02PaiCampos[i]);
+        //    }
 
-        for (int i = 0; i < mTab01FilhoCampos.length; i++) {
-            System.out.println("Campos Tabela 02 " + mTab01FilhoCampos[i]);
-        }
+//        for (int i = 0; i < mTab01FilhoCampos.length; i++) {
+//            System.out.println("Campos Tabela 02 " + mTab01FilhoCampos[i]);
+//        }
 
 
         String pNomeCampoCommonCase = Biblioteca.fPrimeiraDoGetterESetter(Biblioteca.fRetornaCommomCase(mTab02PaiCampos[0]));
@@ -1652,7 +1617,21 @@ public class PegarDadosModel {
     }
 
 
+    private void fSalvarEmTexto(ParametrosDados parametrosDados) {
+        StringBuilder sb = new StringBuilder();
+        for (CamposDaTabela camposDaTabela : camposDaTabelaList) {
+            sb.append(camposDaTabela.getNomeCampo()+" completo " + camposDaTabela.getNomeCompletoCampo() + " tabela "+camposDaTabela.getNomeTabela()+"\n" );
+
+        }
+        Biblioteca.fSalvarStringBuildtoFile(sb,"c:/sge/relcampos.txt");
+
+    }
     private List<FiltrosGenericosComTipoDoCampo> fFiltrosGenericosParaComtipo(ParametrosDados parametrosDados) {
+
+        this.fSalvarEmTexto(parametrosDados);
+
+
+
 
         List<FiltrosGenericosComTipoDoCampo> filtrosGenericosList = new ArrayList<>();
 
@@ -1668,7 +1647,7 @@ public class PegarDadosModel {
                                 , parametrosDados.getFiltrosGenericosList().get(i).getValor()
                                 , parametrosDados.getFiltrosGenericosList().get(i).getGrupoDados()
                                 , parametrosDados.getFiltrosGenericosList().get(i).getTipoLigacao()
-                                , tipoDoCampoModel.getTipoDoCampo())
+                                , tipoDoCampoModel.getTipoDoCampo(), tipoDoCampoModel.getNomeDoCampo())
                 );
             }
         }
@@ -1679,69 +1658,67 @@ public class PegarDadosModel {
 
     }
 
-    public CadrelpadCabDTO fCamposDoObjeto(Class<?> pClassEntra,
-                                           ParametrosDados parametrosDados
 
-            , DadosExtrasParaComandoSql dadosExtrasParaComandoSql) {
+        public CadrelpadCabDTO fCamposDoObjeto(Class<?> pClassEntra,
+                                               ParametrosDados parametrosDados
 
-
-//        List<FiltrosGenericosComTipoDoCampo> filtrosGenericosComTipoDoCampoList
+                , DadosExtrasParaComandoSql dadosExtrasParaComandoSql) {
 
 
-/*
-        public List<FiltrosGenericosComTipoDoCampo> fConverterFiltrosModelParaComTipoDoCampo(
-                ParametrosDados parametrosDados
-    ) {
-*/
+    //        List<FiltrosGenericosComTipoDoCampo> filtrosGenericosComTipoDoCampoList
 
-        if (this.camposDaTabelaList.size() < 1) {
-            scanFields(pClassEntra, new HashSet<>(), pClassEntra.getName());
+
+
+            if (this.camposDaTabelaList.size() < 1) {
+                scanFields(pClassEntra, new HashSet<>(), pClassEntra.getName());
+
+            }
+
+
+            List<FiltrosGenericosComTipoDoCampo> filtrosGenericosList =
+                    fFiltrosGenericosParaComtipo(parametrosDados);
+            GerarSqlJpa gerarSqlJpa = new GerarSqlJpa();
+            List<CamposJoin> camposJoinList = new ArrayList<>();
+            String mFiltrosDiretos = gerarSqlJpa.buildComfiltrosNovo(pClassEntra,
+                    camposJoinList,
+                    filtrosGenericosList);
+
+
+            FiltrosModel filtrosModel = new FiltrosModel();
+            filtrosModel.setFiltrosDiretos(mFiltrosDiretos);
+
+            CadrelpadCabDTO cadrelpadCabDTO = new CadrelpadCabDTO();
+            Set<CadrelpadCamposDTO> cadrelpadCamposDTOList = new HashSet<>();
+
+            Long mOrdem = 0l;
+            CadrelpadCamposDTO cadrelpadCamposDTO = null;
+            for (CamposDaTabela definicoesDosCampo : filtrosModel.getDefinicoesDosCampos()) {
+                cadrelpadCamposDTO = new CadrelpadCamposDTO();
+                mOrdem++;
+
+                cadrelpadCamposDTO.setTfpcOrdem(mOrdem);
+                cadrelpadCamposDTO.setTfpcNomeCampo(definicoesDosCampo.getNomeCampo());
+                cadrelpadCamposDTO.setTfpcDescricaoOri(definicoesDosCampo.getDescricao());
+                cadrelpadCamposDTO.setTfpcOrdemLista((long) definicoesDosCampo.getOrdemLista());
+                cadrelpadCamposDTO.setTfpcOrdemPesqpor((long) definicoesDosCampo.getOrdemPesqPor());
+                cadrelpadCamposDTO.setTfpcAlign(definicoesDosCampo.getAlinhamento());
+                cadrelpadCamposDTO.setTfpcOrdemRel((long) definicoesDosCampo.getOrdemRelatorio());
+                cadrelpadCamposDTO.setTfpcOrdemRelResult((long) definicoesDosCampo.getOrdemRelResult());
+                cadrelpadCamposDTO.setTfpcOrdemRelResultDesc((long) definicoesDosCampo.getOrdemRelResultDesc());
+                cadrelpadCamposDTO.setTfpcOrdemResCons((long) definicoesDosCampo.getOrdemResCons());
+                cadrelpadCamposDTO.setTfpcMask(definicoesDosCampo.getMask());
+                cadrelpadCamposDTO.setTfpcOrdemResConsDesc((long) definicoesDosCampo.getOrdemResConsDesc());
+                cadrelpadCamposDTO.setTfpcQtddec((long) definicoesDosCampo.getQtdDec());
+                cadrelpadCamposDTO.setTfpcTamanho((long) definicoesDosCampo.getTamanho());
+                cadrelpadCamposDTO.setTfpcTipoCampo(definicoesDosCampo.getDataType());
+                cadrelpadCamposDTOList.add(cadrelpadCamposDTO);
+
+            }
+            cadrelpadCabDTO.setCadrelpadCampos(cadrelpadCamposDTOList);
+
+            return cadrelpadCabDTO;
 
         }
-
-
-        List<FiltrosGenericosComTipoDoCampo> filtrosGenericosList =
-                fFiltrosGenericosParaComtipo(parametrosDados);
-        GerarSqlJpa gerarSqlJpa = new GerarSqlJpa();
-
-        String mFiltrosDiretos = gerarSqlJpa.buildComfiltros(pClassEntra, filtrosGenericosList);
-
-
-        FiltrosModel filtrosModel = new FiltrosModel();
-        filtrosModel.setFiltrosDiretos(mFiltrosDiretos);
-
-        CadrelpadCabDTO cadrelpadCabDTO = new CadrelpadCabDTO();
-        Set<CadrelpadCamposDTO> cadrelpadCamposDTOList = new HashSet<>();
-
-        Long mOrdem = 0l;
-        CadrelpadCamposDTO cadrelpadCamposDTO = null;
-        for (CamposDaTabela definicoesDosCampo : filtrosModel.getDefinicoesDosCampos()) {
-            cadrelpadCamposDTO = new CadrelpadCamposDTO();
-            mOrdem++;
-
-            cadrelpadCamposDTO.setTfpcOrdem(mOrdem);
-            cadrelpadCamposDTO.setTfpcNomeCampo(definicoesDosCampo.getNomeCampo());
-            cadrelpadCamposDTO.setTfpcDescricaoOri(definicoesDosCampo.getDescricao());
-            cadrelpadCamposDTO.setTfpcOrdemLista((long) definicoesDosCampo.getOrdemLista());
-            cadrelpadCamposDTO.setTfpcOrdemPesqpor((long) definicoesDosCampo.getOrdemPesqPor());
-            cadrelpadCamposDTO.setTfpcAlign(definicoesDosCampo.getAlinhamento());
-            cadrelpadCamposDTO.setTfpcOrdemRel((long) definicoesDosCampo.getOrdemRelatorio());
-            cadrelpadCamposDTO.setTfpcOrdemRelResult((long) definicoesDosCampo.getOrdemRelResult());
-            cadrelpadCamposDTO.setTfpcOrdemRelResultDesc((long) definicoesDosCampo.getOrdemRelResultDesc());
-            cadrelpadCamposDTO.setTfpcOrdemResCons((long) definicoesDosCampo.getOrdemResCons());
-            cadrelpadCamposDTO.setTfpcMask(definicoesDosCampo.getMask());
-            cadrelpadCamposDTO.setTfpcOrdemResConsDesc((long) definicoesDosCampo.getOrdemResConsDesc());
-            cadrelpadCamposDTO.setTfpcQtddec((long) definicoesDosCampo.getQtdDec());
-            cadrelpadCamposDTO.setTfpcTamanho((long) definicoesDosCampo.getTamanho());
-            cadrelpadCamposDTO.setTfpcTipoCampo(definicoesDosCampo.getDataType());
-            cadrelpadCamposDTOList.add(cadrelpadCamposDTO);
-
-        }
-        cadrelpadCabDTO.setCadrelpadCampos(cadrelpadCamposDTOList);
-
-        return cadrelpadCabDTO;
-
-    }
 
     private String fCampoOrdem(List<CamposDaTabela> camposDaTabelaList, OrderFields orderFields) {
 
@@ -1785,4 +1762,59 @@ public class PegarDadosModel {
 
 // termino
 
+    private String fAdicionarJoins(List<FilterFields> filterFieldsList) {
+
+        ArrayList<String> tabelas = new ArrayList<>();
+
+        String mRetorno = "";
+        for (FilterFields filter : filterFieldsList) {
+            if (!tabelas.contains(filter.getTabelaAlias().toLowerCase()) ) {
+                mRetorno += (filter.getTabela() == "root" ? "" :
+                        fPegarSqlDoJoin( filter.getTabelaAlias().toLowerCase()));
+//                fPegarSqlDoJoin(filter.getTabelaAlias()==null ? filter.getTabela() : filter.getTabela() ));
+                tabelas.add(filter.getTabelaAlias().toLowerCase());
+            }
+        }
+        return mRetorno;
+
+    }
+
+    private String fPegarSqlDoJoin(String pNomeTabela) {
+
+
+        if (camposJoinList == null) {
+            return "";
+        } else {
+
+            CamposJoin joins = camposJoinList.stream()
+                    .filter(join -> pNomeTabela.equalsIgnoreCase(fPegarSomenteNomeTabela(join.getTabelaFilho())))
+                    .findAny()
+                    .orElse(null);
+            if (joins != null) {
+                return " "+joins.getSql()+" ";
+            }
+        }
+        return "";
+
+    }
+
+    private String fPegarSomenteNomeTabela(String pNomeTabela) {
+        int mIndex = pNomeTabela.indexOf(" ");
+        pNomeTabela = mIndex > -1 ? pNomeTabela.substring(mIndex+1, pNomeTabela.length()) : pNomeTabela;
+        mIndex = pNomeTabela.indexOf(".");
+        pNomeTabela = mIndex > -1 ? pNomeTabela.substring(mIndex + 1, pNomeTabela.length()) : pNomeTabela;
+        return pNomeTabela;
+    }
+
+/*
+
+    private String fPegarSomenteNomeTabela(String pNomeTabela) {
+        int mIndex = pNomeTabela.indexOf(" ");
+        pNomeTabela = mIndex > -1 ? pNomeTabela.substring(0, mIndex) : pNomeTabela;
+        mIndex = pNomeTabela.indexOf(".");
+        pNomeTabela = mIndex > -1 ? pNomeTabela.substring(mIndex + 1, pNomeTabela.length()) : pNomeTabela;
+        return pNomeTabela;
+    }
+
+ */
 }

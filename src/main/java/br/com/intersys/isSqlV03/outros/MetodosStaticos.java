@@ -10,14 +10,17 @@ import jakarta.persistence.Column;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import org.codehaus.plexus.util.StringUtils;
+import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
+import org.springframework.core.type.filter.AssignableTypeFilter;
 import org.springframework.data.domain.Pageable;
+import org.springframework.util.ClassUtils;
+
+import java.lang.reflect.ParameterizedType;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.lang.reflect.ParameterizedType;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -239,10 +242,10 @@ public class MetodosStaticos {
         for (int i = 0; i < filterFieldsList.size(); i++) {
 
 
-            String mNomeApelido = filterFieldsList.get(i).getFieldApelido();
+            String mNomeApelido = filterFieldsList.get(i).getNomeCampoNovo();
             int mIndex2 = IntStream.range(0, definicoesDosCamposModelNovoList.size())
-                    .filter(x ->  definicoesDosCamposModelNovoList.get(x).getNomeCampoApelido() !=null &&
-                                 definicoesDosCamposModelNovoList.get(x).getNomeCampoApelido().equals(mNomeApelido))
+                    .filter(x -> definicoesDosCamposModelNovoList.get(x).getNovoNome() != null &&
+                            definicoesDosCamposModelNovoList.get(x).getNovoNome().equals(mNomeApelido))
                     .findFirst()
                     .orElse(-1);
 
@@ -265,7 +268,7 @@ public class MetodosStaticos {
 // inicio
                 String mComplemento = "";
 //                if (definicoesDosCamposModelNovoList.get(mIndex2).isOneToOne()) {
-                if (definicoesDosCamposModelNovoList.get(mIndex2).getNomeTabelaReferencia()!=null &&
+                if (definicoesDosCamposModelNovoList.get(mIndex2).getNomeTabelaReferencia() != null &&
                         definicoesDosCamposModelNovoList.get(mIndex2).getNomeTabelaReferencia().length() > 1) {
                     mComplemento = definicoesDosCamposModelNovoList.get(mIndex2).getNomeTabelaReferencia() + ".";
                 }
@@ -340,17 +343,20 @@ public class MetodosStaticos {
         }
 
  */
+
+        pComando += ", separado_por ";
+
         pComando += pFrom;
 
 
 // termino
+
 
         dadosPlanilha.setNomeArquivoSaida(pNomeTabela);
         dadosPlanilha.setComandoSql(pComando);
         return dadosPlanilha;
 
     }
-
 
 
     public static String fGerarEventosOracle(String mSigla) {
@@ -702,7 +708,7 @@ public class MetodosStaticos {
     }
 
     public static boolean fCampoENumber(String pTipoDoCampo) {
-        return ( (pTipoDoCampo.equals(MetodosStaticos.tipoDouble)
+        return ((pTipoDoCampo.equals(MetodosStaticos.tipoDouble)
                 || pTipoDoCampo.equals(MetodosStaticos.tipoFloat)
                 || pTipoDoCampo.equals(MetodosStaticos.tipoLong)
                 || pTipoDoCampo.equals(MetodosStaticos.tipoBigDecimal)));
@@ -710,20 +716,20 @@ public class MetodosStaticos {
     }
 
     public static boolean fCampoEBoolean(String pTipoDoCampo) {
-        return ( (pTipoDoCampo.equals(MetodosStaticos.tipoBoolean)));
+        return ((pTipoDoCampo.equals(MetodosStaticos.tipoBoolean)));
 
     }
 
 
     public static boolean fCampoEDate(String pTipoDoCampo) {
-        return ( (pTipoDoCampo.equals(MetodosStaticos.tipoDate)
+        return ((pTipoDoCampo.equals(MetodosStaticos.tipoDate)
                 || pTipoDoCampo.equals(MetodosStaticos.tipoLocalDate)
-                || pTipoDoCampo.equals(MetodosStaticos.tipoLocalDateTime)   ));
+                || pTipoDoCampo.equals(MetodosStaticos.tipoLocalDateTime)));
 
     }
 
     public static boolean fCampoEDateTime(String pTipoDoCampo) {
-        return ( (pTipoDoCampo.equals(MetodosStaticos.tipoDate)
+        return ((pTipoDoCampo.equals(MetodosStaticos.tipoDate)
                 || pTipoDoCampo.equals(MetodosStaticos.tipoLocalDateTime)));
 
     }
@@ -792,11 +798,11 @@ public class MetodosStaticos {
     }
 
 
-    public static String fTratarCodigoItem(int pFormato,String pCodItem) {
-        if (pCodItem==null || pCodItem.isBlank() || pCodItem.length()<1) {
+    public static String fTratarCodigoItem(int pFormato, String pCodItem) {
+        if (pCodItem == null || pCodItem.isBlank() || pCodItem.length() < 1) {
             return pCodItem;
         }
-        return pFormato==1 ? pCodItem.replaceAll("^0+","") : pCodItem;
+        return pFormato == 1 ? pCodItem.replaceAll("^0+", "") : pCodItem;
 
     }
 
@@ -824,7 +830,6 @@ public class MetodosStaticos {
         }
         return false;
     }
-
 
 
     public static DadosPlanilha CamposParaPlaninha(List<CamposDaTabela> definicoesDosCamposModelNovoList,
@@ -913,11 +918,11 @@ public class MetodosStaticos {
 
 
                 } else {
-                    System.out.println("tipo do campo " + definicoesDosCamposModelNovoList.get(mIndex2).getDataType());
+//                    System.out.println("tipo do campo " + definicoesDosCamposModelNovoList.get(mIndex2).getDataType());
                     pComando += mVirg + "\n" + (definicoesDosCamposModelNovoList.get(mIndex2).getNomeCampo().indexOf(".") > 0 ? "" :
                             pNomeTabela + ".") +
 
-                            " to_char( "+
+                            " to_char( " +
                             definicoesDosCamposModelNovoList.get(mIndex2).getNomeCampo() + ") as "
                             + (definicoesDosCamposModelNovoList.get(mIndex2).getNovoNome().length() > 0
                             ? definicoesDosCamposModelNovoList.get(mIndex2).getNovoNome()
@@ -930,13 +935,13 @@ public class MetodosStaticos {
                 if (!StringUtils.isEmpty(parametrosDados.getFilterFields().get(i).getFieldDescricao())) {
                     pCabecalho += mVirg + "'" + parametrosDados.getFilterFields().get(i).getFieldDescricao();
 
-                } else{
+                } else {
                     pCabecalho += mVirg + "'" + definicoesDosCamposModelNovoList.get(mIndex2).getDescricao();
                 }
 
 //                        pNomeNovo(definicoesDosCamposModelNovoList.get(mIndex2).getNomeCampo(), definicoesDosCamposModelNovoList.get(mIndex2).getNovoNome())
 
-                pCabecalho +=  "' as " + pNomeNovo(definicoesDosCamposModelNovoList.get(mIndex2).getNomeCampo(), definicoesDosCamposModelNovoList.get(mIndex2).getNovoNome());
+                pCabecalho += "' as " + pNomeNovo(definicoesDosCamposModelNovoList.get(mIndex2).getNomeCampo(), definicoesDosCamposModelNovoList.get(mIndex2).getNovoNome());
                 if (mExisteGrupo) {
                     pCabecalhoGrupo += mVirg + "'" + definicoesDosCamposModelNovoList.get(i).getNomeGrupoCab()
                             + "' as " + pNomeNovo(definicoesDosCamposModelNovoList.get(mIndex2).getNomeCampo(), definicoesDosCamposModelNovoList.get(mIndex2).getNovoNome());
@@ -1047,18 +1052,18 @@ public class MetodosStaticos {
 
 
     public static int fConverterPercentualEmPixel(int mPageHeight, double pPercentual) {
-        if (pPercentual<=0) {
+        if (pPercentual <= 0) {
             return 1;
         } else {
-            Long mValor =  (Math.round(pPercentual * mPageHeight /100));
-            System.out.println("page heigth " + mPageHeight+" percentual "+ pPercentual +" valor saida "+mValor);
+            Long mValor = (Math.round(pPercentual * (100 / mPageHeight)));
+//            System.out.println("page heigth " + mPageHeight+" percentual "+ pPercentual +" valor saida "+mValor);
             return mValor.intValue();
         }
     }
 
 
     public static Double fConverterPixelEmPerc(int mPageHeight, long pPixel) {
-        if (pPixel<=0) {
+        if (pPixel <= 0) {
             return 1.0;
         } else {
             return (mPageHeight / 100.0) * pPixel;
@@ -1081,5 +1086,38 @@ public class MetodosStaticos {
     }
 
 
+    public static Class<?> findChildClass(Class<?> rootClass, String fieldName) {
+        try {
+            Field field = getField(rootClass, fieldName); // busca recursivo
+            Class<?> fieldType = field.getType();
 
+            // 1. Se for Collection/List/Set -> pega o tipo genérico: List<Item> -> Item.class
+            if (Collection.class.isAssignableFrom(fieldType)) {
+                ParameterizedType pt = (ParameterizedType) field.getGenericType();
+                return (Class<?>) pt.getActualTypeArguments()[0];
+            }
+
+            // 2. Se for @ManyToOne / @OneToOne -> retorna a própria classe
+            return fieldType;
+
+        } catch (Exception e) {
+            throw new RuntimeException("Campo " + fieldName + " nao encontrado em " + rootClass.getSimpleName(), e);
+        }
+
+
+    }
+    // Busca o field até na superclasse
+    private static Field getField(Class<?> clazz, String fieldName) throws NoSuchFieldException {
+        while (clazz!= null) {
+            try {
+                Field field = clazz.getDeclaredField(fieldName);
+                field.setAccessible(true);
+                return field;
+            } catch (NoSuchFieldException e) {
+                clazz = clazz.getSuperclass();
+            }
+        }
+        throw new NoSuchFieldException(fieldName);
+    }
 }
+

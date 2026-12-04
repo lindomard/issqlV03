@@ -111,7 +111,7 @@ public class GerarRelatorioJsonFileJasper {
             sb.append(gson.toJson(dadostabela));
             String mNomeJson = Biblioteca.fRetiraraExtensaodoArquivo(mNomeArquivo) + ".JSON";
             Biblioteca.fSalvarEmDisco(mNomeJson, sb);
-            System.out.println("Arquivo json Salvo como " + mNomeJson);
+//            System.out.println("Arquivo json Salvo como " + mNomeJson);
 
         }
 
@@ -172,9 +172,9 @@ public class GerarRelatorioJsonFileJasper {
 
                 Connection conn = null;
 
-                System.out.println("url " + dadosParaConexaoModel.getDbeUrl());
-                System.out.println("usuario " + dadosParaConexaoModel.getDbeUsuario());
-                System.out.println("senha  " + dadosParaConexaoModel.getDbeSenha());
+//                System.out.println("url " + dadosParaConexaoModel.getDbeUrl());
+//                System.out.println("usuario " + dadosParaConexaoModel.getDbeUsuario());
+//                System.out.println("senha  " + dadosParaConexaoModel.getDbeSenha());
 
                 if (dadosParaConexaoModel.getDbeUrl().indexOf("mysql")>0) {
                     Class.forName("com.mysql.jdbc.Driver");
@@ -279,7 +279,7 @@ public class GerarRelatorioJsonFileJasper {
         String mNomeArqCsv = mPastaRelatorio  + parametrosDados.getNomeRelatorio();
 
 
-        System.out.println("mensagem 445 " + mNomeArqCsv);
+//        System.out.println("mensagem 445 " + mNomeArqCsv);
 
         String[] camposSelecionadosParaRelatorio = null;
         if (parametrosDados.getCamposParaFiltros() != null &&
@@ -342,23 +342,26 @@ public class GerarRelatorioJsonFileJasper {
                     + parametrosDados.getComandoParaRelatoriosEPlanilhaSql() +
                     "]]></queryString>\n");
 
+            for (FilterFields filterField : parametrosDados.getFilterFields()) {
+                CamposDaTabela camposDaTabela = fExisteCampo(filterField, parametrosDados.getDefinicoesDosCamposModelList());
+                if (camposDaTabela!=null) {
+                    fAdicionarField(bw, camposDaTabela);
+                }
 
+            }
+
+
+
+/*
             for (CamposDaTabela definicoesDosCamposModel : parametrosDados.getDefinicoesDosCamposModelList()) {
-
-
                 if (!fExisteCampo(definicoesDosCamposModel, parametrosDados.getFilterFields())) {
                     continue;
                 }
-
-
-                if (definicoesDosCamposModel.getNivel()<1 ||
-                        ( definicoesDosCamposModel.getNivel()<2
-                                && definicoesDosCamposModel.isOneToOne())) {
-
-                    fAdicionarField(bw, definicoesDosCamposModel);
-                }
+                   fAdicionarField(bw, definicoesDosCamposModel);
             }
 
+
+ */
             if (parametrosDados.getSeparadoPor() != null
                     && !parametrosDados.getSeparadoPor().equals("Sem Separar")
                     && parametrosDados.getSeparadoPor().length() > 0) {
@@ -673,15 +676,55 @@ public class GerarRelatorioJsonFileJasper {
     }
 
 
+
+    private CamposDaTabela fExisteCampo(FilterFields filterFields, List<CamposDaTabela> definicoesDosCamposList) {
+
+        if (filterFields.getNomeCampoNovo()==null) {
+            return null;
+        }
+        String mNomeCampo = filterFields.getNomeCampoNovo();
+        if (definicoesDosCamposList != null) {
+            CamposDaTabela campos = definicoesDosCamposList.stream()
+                    .filter(campo -> mNomeCampo.toLowerCase().equals(campo.getNovoNome().toLowerCase()))
+                    .findAny()
+                    .orElse(null);
+            if (campos != null) {
+                if (!StringUtils.isEmpty(filterFields.getFieldDescricao())) {
+
+                    campos.setTamRelatorioPerc(filterFields.getTamanho());
+                }
+                if (!StringUtils.isEmpty(filterFields.getFieldDescricao())) {
+                    campos.setDescricao(filterFields.getFieldDescricao());
+                }
+
+                if (!StringUtils.isEmpty(filterFields.getAliqn())) {
+                    campos.setAlinhamento(filterFields.getAliqn());}
+
+                if (!StringUtils.isEmpty(campos.getMask())) {
+                    filterFields.setMask(campos.getMask());
+                }
+
+
+                return campos;
+            }
+        }
+
+
+        return null;
+    }
+    
+    
+    
+    /*
     private boolean fExisteCampo(CamposDaTabela definicoesDosCamposModelNovo, List<FilterFields> filterFieldsList) {
 
         if (definicoesDosCamposModelNovo.getNomeCampoApelido()==null) {
             return false;
         }
-        String mNomeCampo = definicoesDosCamposModelNovo.getNomeCampoApelido();
+        String mNomeCampo = definicoesDosCamposModelNovo.getNovoNome();
         if (filterFieldsList != null) {
             FilterFields campos = filterFieldsList.stream()
-                    .filter(campo -> mNomeCampo.equals(campo.getFieldApelido()))
+                    .filter(campo -> mNomeCampo.toLowerCase().equals(campo.getNomeCampoNovo().toLowerCase()))
                     .findAny()
                     .orElse(null);
             if (campos != null) {
@@ -709,7 +752,7 @@ public class GerarRelatorioJsonFileJasper {
 
         return false;
     }
-
+*/
     private void fAdicionarField(BufferedWriter bw, CamposDaTabela definicoesDosCamposModel) {
         try {
 
@@ -731,7 +774,7 @@ public class GerarRelatorioJsonFileJasper {
 
     private String fRetornaTipoDoCampo(String TipoDoCampo) {
         String mTipoDoCampo = TipoDoCampo.toLowerCase();
-        System.out.println("tipo do campo 968 " + TipoDoCampo);
+//        System.out.println("tipo do campo 968 " + TipoDoCampo);
         if (mTipoDoCampo.equals("long") || mTipoDoCampo.equals("integer") || mTipoDoCampo.equals("boolean")
                 || mTipoDoCampo.equals("java.lang.Long")
                 || mTipoDoCampo.equals("class java.lang.long")) {
@@ -760,10 +803,10 @@ public class GerarRelatorioJsonFileJasper {
 
 
         ) {
-            System.out.println("retornou java.sql.Timestamp tipo do campo 968[" + TipoDoCampo+"]");
+//            System.out.println("retornou java.sql.Timestamp tipo do campo 968[" + TipoDoCampo+"]");
             return "java.sql.Timestamp";
         } else {
-            System.out.println("retornou java.lang.String tipo do campo 968[" + TipoDoCampo+"]");
+            //System.out.println("retornou java.lang.String tipo do campo 968[" + TipoDoCampo+"]");
             return "java.lang.String";
         }
 
@@ -775,24 +818,56 @@ public class GerarRelatorioJsonFileJasper {
     }
 
     private boolean fExisteCabecalhoGrupo(ParametrosDados parametrosDados) {
-        for (CamposDaTabela definicoesDosCamposModel : parametrosDados.getDefinicoesDosCamposModelList()) {
 
-            if (!fExisteCampo(definicoesDosCamposModel, parametrosDados.getFilterFields())) {
-                continue;
-            }
-            if (definicoesDosCamposModel.getGrupoCab() > 0) {
 
+        for (FilterFields filterField : parametrosDados.getFilterFields()) {
+            CamposDaTabela camposDaTabela = fExisteCampo(filterField, parametrosDados.getDefinicoesDosCamposModelList());
+            if (camposDaTabela!=null && camposDaTabela.getGrupoCab() >0)  {
                 return true;
-
             }
         }
         return false;
+
     }
 
     private void fAdicionarColumnHeaderDuploGrupo(BufferedWriter bw, ParametrosDados parametrosDados) {
 
         this.fZerarVariaveis();
 
+        for (FilterFields filterField : parametrosDados.getFilterFields()) {
+            CamposDaTabela definicoesDosCamposModel = fExisteCampo(filterField, parametrosDados.getDefinicoesDosCamposModelList());
+            if (definicoesDosCamposModel==null) {
+                continue;
+            }
+            if (definicoesDosCamposModel.getGrupoCab() > 0) {
+                fAdicionarGrupo(Biblioteca.fValString(definicoesDosCamposModel.getGrupoCab())
+                        , definicoesDosCamposModel.getNomeGrupoCab());
+            }
+
+            if (definicoesDosCamposModel.getTamRelatorioPixel()==0 &&
+                    definicoesDosCamposModel.getTamRelatorioPerc()>0 ) {
+                definicoesDosCamposModel.setTamRelatorioPixel(
+                        MetodosStaticos.fConverterPercentualEmPixel(this.mPageHeight,definicoesDosCamposModel.getTamRelatorioPerc()));
+            }
+
+            if (definicoesDosCamposModel.getTamRelatorioPixel()>0 &&
+                    definicoesDosCamposModel.getTamRelatorioPerc()==0 ) {
+                definicoesDosCamposModel.setTamRelatorioPerc(
+                        MetodosStaticos.fConverterPixelEmPerc(this.mPageHeight,definicoesDosCamposModel.getTamRelatorioPixel()));
+            }
+
+
+
+            mTamGeral += definicoesDosCamposModel.getTamRelatorioPixel();
+
+            mQtdCampos++;
+            mQtdCamposAjustavel = mQtdCamposAjustavel + (definicoesDosCamposModel.getTamRelatorioFixo() == true ? 0 : 1);
+
+        }
+
+
+
+        /*
 
         for (CamposDaTabela definicoesDosCamposModel : parametrosDados.getDefinicoesDosCamposModelList()) {
 
@@ -825,6 +900,8 @@ public class GerarRelatorioJsonFileJasper {
 
         }
 
+
+         */
         if (mGrupos == null || mGrupos.size()==0 )  {
             return;
         }
@@ -844,6 +921,19 @@ public class GerarRelatorioJsonFileJasper {
         try {
 
             mArredPendente = mtamArredondamento;
+
+
+
+            for (FilterFields filterField : parametrosDados.getFilterFields()) {
+                CamposDaTabela definicoesDosCamposModel = fExisteCampo(filterField, parametrosDados.getDefinicoesDosCamposModelList());
+                if (definicoesDosCamposModel == null) {
+                    continue;
+                }
+                mTamGeral += definicoesDosCamposModel.getTamRelatorioPixel();
+            }
+
+
+            /*
             for (CamposDaTabela definicoesDosCamposModel : parametrosDados.getDefinicoesDosCamposModelList()) {
 
 
@@ -856,17 +946,20 @@ public class GerarRelatorioJsonFileJasper {
             }
 
 
+
+             */
             for (int i = 0; i < mGrupos.size(); i++) {
                 mTamanho = 0;
 
 
-                for (CamposDaTabela definicoesDosCamposModel : parametrosDados.getDefinicoesDosCamposModelList()) {
-
-
-                    if (!fExisteCampo(definicoesDosCamposModel, parametrosDados.getFilterFields())
-                            || definicoesDosCamposModel.getGrupoCab() != Biblioteca.fValint(mGrupos.get(i))) {
+                for (FilterFields filterField : parametrosDados.getFilterFields()) {
+                    CamposDaTabela definicoesDosCamposModel = fExisteCampo(filterField, parametrosDados.getDefinicoesDosCamposModelList());
+                    if (definicoesDosCamposModel == null || definicoesDosCamposModel.getGrupoCab() != Biblioteca.fValint(mGrupos.get(i)))  {
                         continue;
                     }
+
+
+
 
 
                     mTamanho += definicoesDosCamposModel.getTamRelatorioPixel();
@@ -877,7 +970,7 @@ public class GerarRelatorioJsonFileJasper {
 
                     }
                     if (mTamanho < 0) {
-                        System.out.println("304 negativo " + mTamanho);
+//                        System.out.println("304 negativo " + mTamanho);
                         mTamanho = 1;
                     }
                 }
@@ -902,10 +995,10 @@ public class GerarRelatorioJsonFileJasper {
 
                 String mTextoGrupo = "";
 
-                for (CamposDaTabela definicoesDosCamposModel : parametrosDados.getDefinicoesDosCamposModelList()) {
 
-                    if (!fExisteCampo(definicoesDosCamposModel, parametrosDados.getFilterFields())
-                            || definicoesDosCamposModel.getGrupoCab() != Biblioteca.fValint(mGrupos.get(i))) {
+                for (FilterFields filterField : parametrosDados.getFilterFields()) {
+                    CamposDaTabela definicoesDosCamposModel = fExisteCampo(filterField, parametrosDados.getDefinicoesDosCamposModelList());
+                    if (definicoesDosCamposModel == null || definicoesDosCamposModel.getGrupoCab() != Biblioteca.fValint(mGrupos.get(i)))  {
                         continue;
                     }
 
@@ -922,7 +1015,7 @@ public class GerarRelatorioJsonFileJasper {
 
                 }
                 if (mTamanho < 0) {
-                    System.out.println("334 negativo " + mTamanho);
+//                    System.out.println("334 negativo " + mTamanho);
                     mTamanho = 1;
                 }
 
@@ -955,9 +1048,9 @@ public class GerarRelatorioJsonFileJasper {
 
         this.fZerarVariaveis();
 
-        for (CamposDaTabela definicoesDosCamposModel : parametrosDados.getDefinicoesDosCamposModelList()) {
-
-            if (!fExisteCampo(definicoesDosCamposModel, parametrosDados.getFilterFields())) {
+        for (FilterFields filterField : parametrosDados.getFilterFields()) {
+            CamposDaTabela definicoesDosCamposModel = fExisteCampo(filterField, parametrosDados.getDefinicoesDosCamposModelList());
+            if (definicoesDosCamposModel == null )  {
                 continue;
             }
 
@@ -981,10 +1074,10 @@ public class GerarRelatorioJsonFileJasper {
         try {
 
             mArredPendente = mtamArredondamento;
-            for (CamposDaTabela definicoesDosCamposModel : parametrosDados.getDefinicoesDosCamposModelList()) {
 
-
-                if (!fExisteCampo(definicoesDosCamposModel, parametrosDados.getFilterFields())) {
+            for (FilterFields filterField : parametrosDados.getFilterFields()) {
+                CamposDaTabela definicoesDosCamposModel = fExisteCampo(filterField, parametrosDados.getDefinicoesDosCamposModelList());
+                if (definicoesDosCamposModel == null )  {
                     continue;
                 }
 
@@ -994,15 +1087,16 @@ public class GerarRelatorioJsonFileJasper {
             }
 
 
-            for (CamposDaTabela definicoesDosCamposModel : parametrosDados.getDefinicoesDosCamposModelList()) {
-
-
-                if (!fExisteCampo(definicoesDosCamposModel, parametrosDados.getFilterFields())) {
+            for (FilterFields filterField : parametrosDados.getFilterFields()) {
+                CamposDaTabela definicoesDosCamposModel = fExisteCampo(filterField, parametrosDados.getDefinicoesDosCamposModelList());
+                if (definicoesDosCamposModel == null )  {
                     continue;
                 }
 
 
-                mTamanho = definicoesDosCamposModel.getTamRelatorioPixel();
+//                mTamanho = definicoesDosCamposModel.getTamRelatorioPixel();
+                mTamanho = (MetodosStaticos.fConverterPercentualEmPixel(mPageHeight, definicoesDosCamposModel.getTamRelatorioPixel()));
+
 
                 if (definicoesDosCamposModel.getTamRelatorioFixo() != true) {
                     mTamanho = mTamanho + mtamIncrem + mArredPendente;
@@ -1010,7 +1104,7 @@ public class GerarRelatorioJsonFileJasper {
 
                 }
                 if (mTamanho < 0) {
-                    System.out.println("304 negativo " + mTamanho);
+//                    System.out.println("304 negativo " + mTamanho);
                     mTamanho = 0;
                 }
 
@@ -1027,12 +1121,11 @@ public class GerarRelatorioJsonFileJasper {
 
             mColuna = 0;
 
-            for (CamposDaTabela definicoesDosCamposModel : parametrosDados.getDefinicoesDosCamposModelList()) {
-
-                if (!fExisteCampo(definicoesDosCamposModel, parametrosDados.getFilterFields())) {
+            for (FilterFields filterField : parametrosDados.getFilterFields()) {
+                CamposDaTabela definicoesDosCamposModel = fExisteCampo(filterField, parametrosDados.getDefinicoesDosCamposModelList());
+                if (definicoesDosCamposModel == null )  {
                     continue;
                 }
-
 
                 mTamanho = (MetodosStaticos.fConverterPercentualEmPixel(mPageHeight, definicoesDosCamposModel.getTamRelatorioPerc()));
 
@@ -1044,7 +1137,7 @@ public class GerarRelatorioJsonFileJasper {
                 }
 
                 if (mTamanho < 0) {
-                    System.out.println("334 negativo " + mTamanho);
+//                    System.out.println("334 negativo " + mTamanho);
                     mTamanho = 1;
                 }
                 bw.write(mSpace21 + "<staticText>");
@@ -1079,10 +1172,10 @@ public class GerarRelatorioJsonFileJasper {
         try {
             mArredPendente = mtamArredondamento;
 
-            for (CamposDaTabela definicoesDosCamposModel : parametrosDados.getDefinicoesDosCamposModelList()) {
 
-
-                if (!fExisteCampo(definicoesDosCamposModel, parametrosDados.getFilterFields())) {
+            for (FilterFields filterField : parametrosDados.getFilterFields()) {
+                CamposDaTabela definicoesDosCamposModel = fExisteCampo(filterField, parametrosDados.getDefinicoesDosCamposModelList());
+                if (definicoesDosCamposModel == null )  {
                     continue;
                 }
 
@@ -1109,12 +1202,12 @@ public class GerarRelatorioJsonFileJasper {
             mColuna = 0;
             mArredPendente = mtamArredondamento;
 
-            for (CamposDaTabela definicoesDosCamposModel : parametrosDados.getDefinicoesDosCamposModelList()) {
 
-                if (!fExisteCampo(definicoesDosCamposModel, parametrosDados.getFilterFields())) {
+            for (FilterFields filterField : parametrosDados.getFilterFields()) {
+                CamposDaTabela definicoesDosCamposModel = fExisteCampo(filterField, parametrosDados.getDefinicoesDosCamposModelList());
+                if (definicoesDosCamposModel == null )  {
                     continue;
                 }
-
 
                 mTamanho =  (MetodosStaticos.fConverterPercentualEmPixel(mPageHeight, definicoesDosCamposModel.getTamRelatorioPerc()));
 
@@ -1123,16 +1216,17 @@ public class GerarRelatorioJsonFileJasper {
                     mArredPendente = 0;
 
                 }
-
+/*
                 if (definicoesDosCamposModel.getNomeCampo().equals("esx_vl_doc")) {
                     System.out.println("achado" + definicoesDosCamposModel.getNomeCampoApelido());
                 }
+
+ */
                 String mautoExpand = " isStretchWithOverflow=\"true\" ";
                 if (definicoesDosCamposModel.getTamRelatorioFixo()==false) {
                     mautoExpand = " isStretchWithOverflow=\"true\" ";
                 } else {
                     mautoExpand = "";
-
 
                 }
                     if (definicoesDosCamposModel.getMask().length() > 0) {
@@ -1152,7 +1246,7 @@ public class GerarRelatorioJsonFileJasper {
                 if (definicoesDosCamposModel.getTamRelatorioFixo()==false) {
 
                     if (mTamanho < 0) {
-                        System.out.println("448 negativo " + mTamanho);
+//                        System.out.println("448 negativo " + mTamanho);
                         mTamanho = 1;
                     }
 
@@ -1284,7 +1378,7 @@ public class GerarRelatorioJsonFileJasper {
             } else if (pMask.equals("datetime")) {
                 mRetorno = "<textField pattern=\"dd/MM/yyyy HH:mm:ss\">";
             } else {
-                mRetorno = pComplemento + "<textField pattern=\"" + pMask + "\">";
+                mRetorno =  "<textField " + pComplemento +" pattern=\"" + pMask + "\">";
             }
         } else if (pTipoCampo.equals("java.util.Date")
                 || pTipoCampo.equals("class java.util.Date")
@@ -1314,7 +1408,7 @@ public class GerarRelatorioJsonFileJasper {
             mRetorno = "<textField>";
 
         }
-        System.out.println("retorno " + pTipoCampo + " ret " + mRetorno);
+//        System.out.println("retorno " + pTipoCampo + " ret " + mRetorno);
         return mRetorno;
 
     }

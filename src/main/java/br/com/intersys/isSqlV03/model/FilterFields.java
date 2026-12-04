@@ -4,6 +4,10 @@ public class FilterFields {
 
     private String fieldApelido;
 
+    private String nomeCampoNovo;
+
+    private String tabela;
+    private String tabelaAlias;
 
     private String fieldName;
 
@@ -20,13 +24,16 @@ public class FilterFields {
 
     }
 
-    public FilterFields(String fieldApelido, String fieldName, Double tamanho, String fieldDescricao, String aliqn, String mask) {
+    public FilterFields(String fieldApelido, String fieldName, Double tamanho, String fieldDescricao, String aliqn, String mask, String tabela, String tabelaAlias, String nomeCampoNovo) {
         this.fieldApelido = fieldApelido;
         this.fieldName = fieldName;
         this.tamanho = tamanho;
         this.fieldDescricao = fieldDescricao;
         this.aliqn = aliqn;
         this.mask = mask;
+        this.tabela = tabela;
+        this.tabelaAlias = tabelaAlias;
+        this.nomeCampoNovo =  nomeCampoNovo;
     }
 
     public String getFieldApelido() {
@@ -75,5 +82,29 @@ public class FilterFields {
 
     public void setFieldName(String fieldName) {
         this.fieldName = fieldName;
+    }
+
+    public String getTabela() {
+        return tabela;
+    }
+
+    public void setTabela(String tabela) {
+        this.tabela = tabela;
+    }
+
+    public String getNomeCampoNovo() {
+        return nomeCampoNovo;
+    }
+
+    public void setNomeCampoNovo(String nomeCampoNovo) {
+        this.nomeCampoNovo = nomeCampoNovo;
+    }
+
+    public String getTabelaAlias() {
+        return tabelaAlias;
+    }
+
+    public void setTabelaAlias(String tabelaAlias) {
+        this.tabelaAlias = tabelaAlias;
     }
 }

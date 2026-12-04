@@ -6,6 +6,9 @@ public class TipoDoCampoModel {
 
     private String tipoDoCampo="";
 
+    private String nomeDoCampo="";
+    private String nomeDoCampoApelido="";
+
     public boolean isExiste() {
         return existe;
     }
@@ -20,5 +23,21 @@ public class TipoDoCampoModel {
 
     public void setTipoDoCampo(String tipoDoCampo) {
         this.tipoDoCampo = tipoDoCampo;
+    }
+
+    public String getNomeDoCampo() {
+        return nomeDoCampo;
+    }
+
+    public void setNomeDoCampo(String nomeDoCampo) {
+        this.nomeDoCampo = nomeDoCampo;
+    }
+
+    public String getNomeDoCampoApelido() {
+        return nomeDoCampoApelido;
+    }
+
+    public void setNomeDoCampoApelido(String nomeDoCampoApelido) {
+        this.nomeDoCampoApelido = nomeDoCampoApelido;
     }
 }

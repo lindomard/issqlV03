@@ -33,8 +33,11 @@ public class DadosParaPlanilhaOracle {
 
 
             String mNomeApelido = filterFieldsList.get(i).getFieldApelido();
+            String mNomeTabela = filterFieldsList.get(i).getTabela();
+
             int mIndex2 = IntStream.range(0, definicoesDosCamposModelNovoList.size())
-                    .filter(x -> definicoesDosCamposModelNovoList.get(x).getNomeCampoApelido().equals(mNomeApelido))
+                    .filter(x -> definicoesDosCamposModelNovoList.get(x).getNomeCampoApelido().equals(mNomeApelido)
+                    &&   definicoesDosCamposModelNovoList.get(x).getNomeTabelaAlias().equals(mNomeTabela))
                     .findFirst()
                     .orElse(-1);
 

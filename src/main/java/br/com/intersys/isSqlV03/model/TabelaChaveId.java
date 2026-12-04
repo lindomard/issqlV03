@@ -5,12 +5,14 @@ package br.com.intersys.isSqlV03.model;
 public class TabelaChaveId {
 
     private String nomeTabela;
+    private String nomeTabelaAlias;
     private String nomeTabelaField;
     private String chaveId;
     private String chaveIdRefer="";
 
-    public TabelaChaveId(String nomeTabela, String nomeTabelaField, String chaveId) {
+    public TabelaChaveId(String nomeTabela, String nomeTabelaAlias, String nomeTabelaField, String chaveId) {
         this.nomeTabela = nomeTabela;
+        this.nomeTabelaAlias = nomeTabelaAlias;
         this.nomeTabelaField = nomeTabelaField;
         this.chaveId = chaveId;
     }
@@ -45,5 +47,13 @@ public class TabelaChaveId {
 
     public void setChaveIdRefer(String chaveIdRefer) {
         this.chaveIdRefer = chaveIdRefer;
+    }
+
+    public String getNomeTabelaAlias() {
+        return nomeTabelaAlias;
+    }
+
+    public void setNomeTabelaAlias(String nomeTabelaAlias) {
+        this.nomeTabelaAlias = nomeTabelaAlias;
     }
 }

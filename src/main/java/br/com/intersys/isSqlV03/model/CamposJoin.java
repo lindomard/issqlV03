@@ -5,10 +5,14 @@ public class CamposJoin {
     private String tabelaPai;
     private String tabelaFilho;
     private String campoPai;
-    private String CampoFilho;
+    private String campoFilho;
     private String sql;
+    private String tabelaAcumulado;
+
+    private int nivel =0;
 
 
+    private Class<?> pClassFilho;
 
 
     private String tabelaFilhoCatalog="";
@@ -24,12 +28,15 @@ public class CamposJoin {
     }
 
 
-    public CamposJoin(String tabelaPai, String tabelaFilho, String campoPai, String campoFilho, String sql) {
+    public CamposJoin(String tabelaPai, String tabelaFilho, String campoPai, String campoFilho, String sql, String tabelaAcumulado,  int nivel, Class<?> pClassFilho) {
         this.tabelaPai = tabelaPai;
         this.tabelaFilho = tabelaFilho;
         this.campoPai = campoPai;
-        CampoFilho = campoFilho;
+        this.campoFilho = campoFilho;
+        this.nivel = nivel;
         this.sql = sql;
+        this.tabelaAcumulado = tabelaAcumulado;
+        this.pClassFilho = pClassFilho;
     }
 
     public String getCampoPai() {
@@ -41,11 +48,11 @@ public class CamposJoin {
     }
 
     public String getCampoFilho() {
-        return CampoFilho;
+        return campoFilho;
     }
 
     public void setCampoFilho(String campoFilho) {
-        CampoFilho = campoFilho;
+        this.campoFilho = campoFilho;
     }
 
     public String getTabelaFilho() {
@@ -118,5 +125,29 @@ public class CamposJoin {
 
     public void setTabelaFilhoCatalog(String tabelaFilhoCatalog) {
         this.tabelaFilhoCatalog = tabelaFilhoCatalog;
+    }
+
+    public int getNivel() {
+        return nivel;
+    }
+
+    public void setNivel(int nivel) {
+        this.nivel = nivel;
+    }
+
+    public String getTabelaAcumulado() {
+        return tabelaAcumulado;
+    }
+
+    public void setTabelaAcumulado(String tabelaAcumulado) {
+        this.tabelaAcumulado = tabelaAcumulado;
+    }
+
+    public Class<?> getpClassFilho() {
+        return pClassFilho;
+    }
+
+    public void setpClassFilho(Class<?> pClassFilho) {
+        this.pClassFilho = pClassFilho;
     }
 }

@@ -120,7 +120,7 @@ public class GerarRelatorioJsonFileJasperAnt {
             sb.append(gson.toJson(dadostabela));
             String mNomeJson = Biblioteca.fRetiraraExtensaodoArquivo(mNomeArquivo) + ".JSON";
             Biblioteca.fSalvarEmDisco(mNomeJson, sb);
-            System.out.println("Arquivo json Salvo como " + mNomeJson);
+//            System.out.println("Arquivo json Salvo como " + mNomeJson);
 
         }
 
@@ -180,11 +180,11 @@ public class GerarRelatorioJsonFileJasperAnt {
 
 
                 Connection conn = null;
-
+/*
                 System.out.println("url " + dadosParaConexaoModel.getDbeUrl());
                 System.out.println("usuario " + dadosParaConexaoModel.getDbeUsuario());
                 System.out.println("senha  " + dadosParaConexaoModel.getDbeSenha());
-
+*/
 
                 conn = DriverManager.getConnection(dadosParaConexaoModel.getDbeUrl(),
                         dadosParaConexaoModel.getDbeUsuario(), dadosParaConexaoModel.getDbeSenha());
@@ -256,10 +256,13 @@ public class GerarRelatorioJsonFileJasperAnt {
                 this.fGravarCadLogExcessoes("erro ao gerar Relatorio " + nomeDoArquivoGeradoLista
                                 + " " + e.getMessage(), Arrays.toString(e.getStackTrace())
                         , "", 184);
+/*
                 System.out.println("comando 362[ " +parametrosDados.getComandoParaRelatoriosEPlanilhaSql()+"]");
                 System.out.println("erro no relatorio  " + e.getMessage() + "["
                         + Arrays.toString(e.getStackTrace()) + "]");
 
+
+ */
                 return nomeDoArquivoGeradoLista;
             }
 
@@ -355,7 +358,7 @@ public class GerarRelatorioJsonFileJasperAnt {
 
                 }
                 if (mTamanho < 0) {
-                    System.out.println("304 negativo " + mTamanho);
+//                    System.out.println("304 negativo " + mTamanho);
                     mTamanho = 0;
                 }
 
@@ -389,7 +392,7 @@ public class GerarRelatorioJsonFileJasperAnt {
                 }
 
                 if (mTamanho < 0) {
-                    System.out.println("334 negativo " + mTamanho);
+//                    System.out.println("334 negativo " + mTamanho);
                     mTamanho = 1;
                 }
                 bw.write(mSpace21 + "<staticText>");
@@ -789,7 +792,7 @@ public class GerarRelatorioJsonFileJasperAnt {
             } else if (pMask.equals("datetime")) {
                 mRetorno = "<textField pattern=\"dd/MM/yyyy HH:mm:ss\">";
             } else {
-                mRetorno = pComplemento + "<textField pattern=\"" + pMask + "\">";
+                mRetorno =  "<textField" + pComplemento +" pattern=\"" + pMask + "\">";
             }
         } else if (pTipoCampo.equals("java.util.Date") || pTipoCampo.equals("class java.util.Date")) {
 

@@ -2,12 +2,22 @@
 
 mvn install:install-file -Dfile=C:\projetos\java\2026\isSqlV03\target\isSqlV03-1.0-SNAPSHOT.jar -DgroupId=com.intersys -DartifactId=isSqlV03 -Dversion=1.0-SNAPSHOT -Dpackaging=jar
 
-
+cd C:\Program Files\JetBrains\IntelliJ IDEA Community Edition 2024.2.6\plugins\maven\lib\maven3\bin
 mvn install:install-file -Dfile=C:\projetos\java\2026\isSqlV03\target\isSqlV03-1.0-SNAPSHOT.jar -DgroupId=com.intersys -DartifactId=isSqlV03 -Dversion=1.0-SNAPSHOT -Dpackaging=jar
 
 		<dependency>
 			<groupId>com.intersys</groupId>
 			<artifactId>isSqlV03</artifactId>
+			<version>1.0-SNAPSHOT</version>
+		</dependency>
+
+
+
+cd C:\Program Files\JetBrains\IntelliJ IDEA Community Edition 2024.2.6\plugins\maven\lib\maven3\bin
+mvn install:install-file -Dfile=C:\projetos\java\2026\bibliotecajava17\target\Biblioteca-1.0-SNAPSHOT.jar -DgroupId=Intersys -DartifactId=biblioteca -Dversion=1.0-SNAPSHOT -Dpackaging=jar
+dependency>
+			<groupId>Intersys</groupId>
+			<artifactId>Biblioteca</artifactId>
 			<version>1.0-SNAPSHOT</version>
 		</dependency>
 

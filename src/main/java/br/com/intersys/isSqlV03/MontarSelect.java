@@ -13,9 +13,11 @@ public class MontarSelect {
         String mCamposSelect = "";
         String mVirg = "";
         for (FilterFields filterFields : filterFieldsList) {
-            mCamposSelect += mVirg + filterFields.getFieldName();
+            mCamposSelect += mVirg + filterFields.getFieldName()+" as "+filterFields.getNomeCampoNovo() ;
             mVirg = " , ";
         }
+
+
         return mCamposSelect;
     }
 

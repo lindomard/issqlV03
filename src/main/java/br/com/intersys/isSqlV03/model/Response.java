@@ -2,6 +2,8 @@ package br.com.intersys.isSqlV03.model;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import java.io.OutputStream;
+
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class Response {
 
@@ -17,6 +19,7 @@ public class Response {
     private boolean notFound;
 
     private Object objeto;
+    private OutputStream objetoStream;
 
     public String getMessageProgramador() {
         return messageProgramador;
@@ -90,4 +93,11 @@ public class Response {
         return notFound;
     }
 
+    public OutputStream getObjetoStream() {
+        return objetoStream;
+    }
+
+    public void setObjetoStream(OutputStream objetoStream) {
+        this.objetoStream = objetoStream;
+    }
 }

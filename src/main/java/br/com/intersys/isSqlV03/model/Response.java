@@ -16,7 +16,7 @@ public class Response {
     private Long idNumber;
     private String idString;
     private Long status;
-    private boolean notFound;
+    private Boolean notFound = null;
 
     private Object objeto;
     private OutputStream objetoStream;
@@ -85,13 +85,6 @@ public class Response {
         this.objeto = objeto;
     }
 
-    public void setNotFound(boolean notFound) {
-        this.notFound = notFound;
-    }
-
-    public boolean isNotFound() {
-        return notFound;
-    }
 
     public OutputStream getObjetoStream() {
         return objetoStream;
@@ -100,4 +93,13 @@ public class Response {
     public void setObjetoStream(OutputStream objetoStream) {
         this.objetoStream = objetoStream;
     }
+
+    public Boolean getNotFound() {
+        return notFound;
+    }
+
+    public void setNotFound(Boolean notFound) {
+        this.notFound = notFound;
+    }
+
 }

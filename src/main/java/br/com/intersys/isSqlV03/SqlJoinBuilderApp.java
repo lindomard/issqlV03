@@ -4,7 +4,9 @@ package br.com.intersys.isSqlV03;
 import br.com.intersys.isSqlV03.model.CamposJoin;
 import jakarta.persistence.*;
 
+import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -112,185 +114,202 @@ public class SqlJoinBuilderApp {
 
             // 4. Relacionamentos 1:N que utilizam mappedBy (ex: cadpessoasTipos, cadPessoasEnderecos, etc.)
             // inicio
-            else
-                // 1a parte ok
+            else // inicio
+
                 if (field.isAnnotationPresent(OneToMany.class)) {
-                OneToMany oneToMany = field.getAnnotation(OneToMany.class);
-                String mappedBy = oneToMany.mappedBy();
-                Class<?> targetClass = getGenericType(field);
+                    OneToMany oneToMany = field.getAnnotation(OneToMany.class);
+                    String mappedBy = oneToMany.mappedBy();
+                    Class<?> targetClass = getGenericType(field);
 
-
-                if (targetClass != null && !mappedBy.isEmpty()) {
-                    String targetTable = getTableName(targetClass);
-                    String targetAlias = getAlias(field.getName());
-
-                    String fkColumnInChild = getFkFromMappedBy(targetClass, mappedBy);
-
-                    if (fkColumnInChild != null) {
-                        joins.add(String.format("LEFT JOIN %s %s ON %s.%s = %s.%s",
-                                targetTable, targetAlias, targetAlias, fkColumnInChild, mainAlias, mainPk));
-/*
-               targetTable,         targetAlias,        targetAlias,  fkColumnInChild,  mainAlias, mainPk)
-  105LEFT JOIN cadpessoas_retencoes cppessoasret_ref ON cppessoasret_ref.cpr_id_pessoa = cadpessoas_ref.cp_id
-
-*/
-                        mNivel = 0;
-                        mtabelaAcum = mainTable + "." + mainAlias;
-                        camposJoinsList.add(new CamposJoin(mainTable + " " + mainAlias, targetTable
-                                + " " + targetAlias, mainAlias + "." + mainPk, targetAlias + "."
-                                + fkColumnInChild, joins.get(joins.size() - 1), mtabelaAcum, mNivel, targetClass));
-
-
-//                        System.out.println("105"+joins.get(joins.size() - 1));
-
-                        addColumnsFromTarget(columns, targetClass, targetAlias, field.getName());
+                    if (targetClass == null && !Collection.class.isAssignableFrom(field.getType())) {
+                        targetClass = field.getType();
                     }
-                } else
-                // 2a parte ok
-                { // inicio
 
-                    targetClass = field.getType();
-                    String targetTable = getTableName(targetClass);
+                    if (targetClass != null) {
+                        String targetTable = getTableName(targetClass);
+                        String targetAlias = getAlias(field.getName());
 
+                        if (!mappedBy.isEmpty()) {
+                            // Caso 1: @OneToMany(mappedBy = "...")
+                            String fkColumnInChild = getFkFromMappedBy(targetClass, mappedBy);
 
-                    targetTable = getTableName(targetClass);
-                    String targetAlias = getAlias(field.getName());
+                            if (fkColumnInChild != null && !fkColumnInChild.isBlank()) {
+                                String joinSql = String.format(
+                                        "LEFT JOIN %s %s ON %s.%s = %s.%s",
+                                        targetTable, targetAlias, targetAlias, fkColumnInChild, mainAlias, mainPk
+                                );
+                                joins.add(joinSql);
 
-                    String fkColumnInChild = getFkFromMappedBy(targetClass, mappedBy);
+                                mNivel = 0;
+                                mtabelaAcum = mainTable + "." + mainAlias;
+                                camposJoinsList.add(new CamposJoin(
+                                        mainTable + " " + mainAlias,
+                                        targetTable + " " + targetAlias,
+                                        mainAlias + "." + mainPk,
+                                        targetAlias + "." + fkColumnInChild,
+                                        joinSql,
+                                        mtabelaAcum,
+                                        mNivel,
+                                        targetClass
+                                ));
 
-                    if (fkColumnInChild != null) {
-                        joins.add(String.format("LEFT JOIN %s %s ON %s.%s = %s.%s",
-                                targetTable, targetAlias, targetAlias, fkColumnInChild, mainAlias, mainPk));
-/*
-               targetTable,         targetAlias,        targetAlias,  fkColumnInChild,  mainAlias, mainPk)
-  105LEFT JOIN cadpessoas_retencoes cppessoasret_ref ON cppessoasret_ref.cpr_id_pessoa = cadpessoas_ref.cp_id
+                                addColumnsFromTarget(columns, targetClass, targetAlias, field.getName());
+                            }
+                        } else if (field.isAnnotationPresent(JoinColumn.class)) {
+                            // Caso 2: @OneToMany sem mappedBy, usando @JoinColumn na tabela filha
+                            JoinColumn joinColAnn = field.getAnnotation(JoinColumn.class);
+                            String fkColumnInChild = joinColAnn.name();
+                            String parentJoinCol = !joinColAnn.referencedColumnName().isEmpty()
+                                    ? joinColAnn.referencedColumnName()
+                                    : mainPk;
 
-*/
-                        mNivel = 0;
-                        mtabelaAcum = mainTable + "." + mainAlias;
-                        camposJoinsList.add(new CamposJoin(mainTable + " " + mainAlias, targetTable
-                                + " " + targetAlias, mainAlias + "." + mainPk, targetAlias + "."
-                                + fkColumnInChild, joins.get(joins.size() - 1), mtabelaAcum, mNivel, targetClass));
+                            if (fkColumnInChild != null && !fkColumnInChild.isBlank()) {
+                                String joinSql = String.format(
+                                        "LEFT JOIN %s %s ON %s.%s = %s.%s",
+                                        targetTable, targetAlias, targetAlias, fkColumnInChild, mainAlias, parentJoinCol
+                                );
+                                joins.add(joinSql);
 
+                                mNivel = 0;
+                                mtabelaAcum = mainTable + "." + mainAlias;
+                                camposJoinsList.add(new CamposJoin(
+                                        mainTable + " " + mainAlias,
+                                        targetTable + " " + targetAlias,
+                                        mainAlias + "." + parentJoinCol,
+                                        targetAlias + "." + fkColumnInChild,
+                                        joinSql,
+                                        mtabelaAcum,
+                                        mNivel,
+                                        targetClass
+                                ));
 
-//                        System.out.println("105"+joins.get(joins.size() - 1));
-
-                        addColumnsFromTarget(columns, targetClass, targetAlias, field.getName());
-
+                                addColumnsFromTarget(columns, targetClass, targetAlias, field.getName());
+                            }
+                        }
                     }
                 }
-            }
-            // termino
-            // 5. Relacionamentos N:N DONOS (@ManyToMany + @JoinTable)
-            else if (field.isAnnotationPresent(ManyToMany.class) && field.isAnnotationPresent(JoinTable.class)) {
-                JoinTable joinTable = field.getAnnotation(JoinTable.class);
-                Class<?> targetClass = getGenericType(field);
-
-                if (joinTable != null && targetClass != null) {
-                    String joinTableName = getJoinTableName(joinTable);
-                    String joinTableAlias = getAlias(joinTableName);
-
-                    String targetTable = getTableName(targetClass);
-                    String targetAlias = getAlias(field.getName());
-
-                    String fkColumn = joinTable.joinColumns()[0].name();
-                    String inverseFkColumn = joinTable.inverseJoinColumns()[0].name();
-
-                    joins.add(String.format("LEFT JOIN %s %s ON %s.%s = %s.%s",
-                            joinTableName, joinTableAlias, mainAlias, mainPk, joinTableAlias, fkColumn));
-
-/*
-                                joinTableName, joinTableAlias,        mainAlias,    mainPk,    joinTableAlias,    fkColumn
-                    133LEFT JOIN cadpessoas_conv cadpessoasconv_ref ON cadpessoas_ref.cp_id  = cadpessoasconv_ref.cpc_id_pessoa
-  */
-                    mNivel = 0;
-                    mtabelaAcum = mainTable + "." + mainAlias;
-                    camposJoinsList.add(new CamposJoin(mainTable + " " + mainAlias, joinTableName
-                            + " " + joinTableAlias, mainAlias + "." + mainPk, joinTableAlias + "." + fkColumn, joins.get(joins.size() - 1), mtabelaAcum, mNivel, targetClass));
-//                    System.out.println("133"+joins.get(joins.size() - 1));
 
 
-                    joins.add(String.format("LEFT JOIN %s %s ON %s.%s = %s.%s",
-                            targetTable, targetAlias, joinTableAlias, inverseFkColumn,
-                            targetAlias, getPkColumnName(targetClass)));
-/*
-                          targetTable,  targetAlias,     joinTableAlias, inverseFkColumn,  targetAlias,   getPkColumnName(targetClass)
-             52LEFT JOIN cadconvenio cpidconvenio_ref ON cadpessoasconv_ref.cpc_id_conv = cpidconvenio_ref.cv_id
+                // termino
+                // 5. Relacionamentos N:N DONOS (@ManyToMany + @JoinTable)
+                else if (field.isAnnotationPresent(ManyToMany.class) && field.isAnnotationPresent(JoinTable.class)) {
+                    JoinTable joinTable = field.getAnnotation(JoinTable.class);
+                    Class<?> targetClass = getGenericType(field);
 
- */
-                    mNivel++;
-                    mtabelaAcum = joinTableName + "." + joinTableAlias;
-                    camposJoinsList.add(new CamposJoin(joinTableName + " " + joinTableAlias,
-                            targetTable + " " + targetAlias,
-
-                            joinTableAlias + "." + inverseFkColumn,
-                            targetAlias + "." + getPkColumnName(targetClass), joins.get(joins.size() - 1), mtabelaAcum, mNivel, targetClass));
-//                    System.out.println("52"+joins.get(joins.size() - 1));
-
-                    addColumnsFromTarget(columns, targetClass, targetAlias, field.getName());
-                }
-            }
-
-            // 6. Relacionamentos N:N INVERSOS que utilizam mappedBy
-            else if (field.isAnnotationPresent(ManyToMany.class) && !field.getAnnotation(ManyToMany.class).mappedBy().isEmpty()) {
-                String mappedBy = field.getAnnotation(ManyToMany.class).mappedBy();
-                Class<?> targetClass = getGenericType(field);
-
-                if (targetClass != null) {
-                    JoinTable joinTable = getJoinTableFromMappedBy(targetClass, mappedBy);
-
-                    if (joinTable != null) {
+                    if (joinTable != null && targetClass != null) {
                         String joinTableName = getJoinTableName(joinTable);
                         String joinTableAlias = getAlias(joinTableName);
 
                         String targetTable = getTableName(targetClass);
                         String targetAlias = getAlias(field.getName());
 
-                        // Inverte o lado das chaves pois estamos no lado não-proprietário
-                        String fkColumn = joinTable.inverseJoinColumns()[0].name();
-                        String inverseFkColumn = joinTable.joinColumns()[0].name();
+                        String fkColumn = joinTable.joinColumns()[0].name();
+                        String inverseFkColumn = joinTable.inverseJoinColumns()[0].name();
 
                         joins.add(String.format("LEFT JOIN %s %s ON %s.%s = %s.%s",
                                 joinTableName, joinTableAlias, mainAlias, mainPk, joinTableAlias, fkColumn));
+
+/*
+                                joinTableName, joinTableAlias,        mainAlias,    mainPk,    joinTableAlias,    fkColumn
+                    133LEFT JOIN cadpessoas_conv cadpessoasconv_ref ON cadpessoas_ref.cp_id  = cadpessoasconv_ref.cpc_id_pessoa
+  */
                         mNivel = 0;
                         mtabelaAcum = mainTable + "." + mainAlias;
                         camposJoinsList.add(new CamposJoin(mainTable + " " + mainAlias, joinTableName
-                                + " " + joinTableAlias, mainAlias + "." + mainPk,
-                                joinTableAlias + "." + fkColumn,
-                                joins.get(joins.size() - 1), mtabelaAcum, mNivel, targetClass));
-//                        System.out.println("176"+joins.get(joins.size() - 1));
+                                + " " + joinTableAlias, mainAlias + "." + mainPk, joinTableAlias + "." + fkColumn, joins.get(joins.size() - 1), mtabelaAcum, mNivel, targetClass));
+//                    System.out.println("133"+joins.get(joins.size() - 1));
 
 
                         joins.add(String.format("LEFT JOIN %s %s ON %s.%s = %s.%s",
                                 targetTable, targetAlias, joinTableAlias, inverseFkColumn,
                                 targetAlias, getPkColumnName(targetClass)));
+/*
+                          targetTable,  targetAlias,     joinTableAlias, inverseFkColumn,  targetAlias,   getPkColumnName(targetClass)
+             52LEFT JOIN cadconvenio cpidconvenio_ref ON cadpessoasconv_ref.cpc_id_conv = cpidconvenio_ref.cv_id
 
+ */
                         mNivel++;
-                        mtabelaAcum = mainTable + "." + mainAlias;
-                        camposJoinsList.add(new CamposJoin(
-
-
-                                joinTableName + " " + joinTableAlias,
+                        mtabelaAcum = joinTableName + "." + joinTableAlias;
+                        camposJoinsList.add(new CamposJoin(joinTableName + " " + joinTableAlias,
                                 targetTable + " " + targetAlias,
+
                                 joinTableAlias + "." + inverseFkColumn,
-                                targetAlias + "." + getPkColumnName(targetClass),
+                                targetAlias + "." + getPkColumnName(targetClass), joins.get(joins.size() - 1), mtabelaAcum, mNivel, targetClass));
+//                    System.out.println("52"+joins.get(joins.size() - 1));
 
-                                joins.get(joins.size() - 1), mtabelaAcum, mNivel, targetClass));
-                        System.out.println("190" + joins.get(joins.size() - 1));
-
-//                                 targetTable, targetAlias,   joinTableAlias, inverseFkColumn,      targetAlias, getPkColumnName(targetClass)));
-                        //                      190LEFT JOIN cadpessoas cvidpessoas ON cadpessoasconv.cpc_id_pessoa = cvidpessoas.cp_id
                         addColumnsFromTarget(columns, targetClass, targetAlias, field.getName());
                     }
                 }
-            }
+
+                // 6. Relacionamentos N:N INVERSOS que utilizam mappedBy
+                else if (field.isAnnotationPresent(ManyToMany.class) && !field.getAnnotation(ManyToMany.class).mappedBy().isEmpty()) {
+                    String mappedBy = field.getAnnotation(ManyToMany.class).mappedBy();
+                    Class<?> targetClass = getGenericType(field);
+
+                    if (targetClass != null) {
+                        JoinTable joinTable = getJoinTableFromMappedBy(targetClass, mappedBy);
+
+                        if (joinTable != null) {
+                            String joinTableName = getJoinTableName(joinTable);
+                            String joinTableAlias = getAlias(joinTableName);
+
+                            String targetTable = getTableName(targetClass);
+                            String targetAlias = getAlias(field.getName());
+
+                            // Inverte o lado das chaves pois estamos no lado não-proprietário
+                            String fkColumn = joinTable.inverseJoinColumns()[0].name();
+                            String inverseFkColumn = joinTable.joinColumns()[0].name();
+
+                            joins.add(String.format("LEFT JOIN %s %s ON %s.%s = %s.%s",
+                                    joinTableName, joinTableAlias, mainAlias, mainPk, joinTableAlias, fkColumn));
+                            mNivel = 0;
+                            mtabelaAcum = mainTable + "." + mainAlias;
+                            camposJoinsList.add(new CamposJoin(mainTable + " " + mainAlias, joinTableName
+                                    + " " + joinTableAlias, mainAlias + "." + mainPk,
+                                    joinTableAlias + "." + fkColumn,
+                                    joins.get(joins.size() - 1), mtabelaAcum, mNivel, targetClass));
+//                        System.out.println("176"+joins.get(joins.size() - 1));
+
+
+                            joins.add(String.format("LEFT JOIN %s %s ON %s.%s = %s.%s",
+                                    targetTable, targetAlias, joinTableAlias, inverseFkColumn,
+                                    targetAlias, getPkColumnName(targetClass)));
+
+                            mNivel++;
+                            mtabelaAcum = mainTable + "." + mainAlias;
+                            camposJoinsList.add(new CamposJoin(
+
+
+                                    joinTableName + " " + joinTableAlias,
+                                    targetTable + " " + targetAlias,
+                                    joinTableAlias + "." + inverseFkColumn,
+                                    targetAlias + "." + getPkColumnName(targetClass),
+
+                                    joins.get(joins.size() - 1), mtabelaAcum, mNivel, targetClass));
+                            System.out.println("190" + joins.get(joins.size() - 1));
+
+//                                 targetTable, targetAlias,   joinTableAlias, inverseFkColumn,      targetAlias, getPkColumnName(targetClass)));
+                            //                      190LEFT JOIN cadpessoas cvidpessoas ON cadpessoasconv.cpc_id_pessoa = cvidpessoas.cp_id
+                            addColumnsFromTarget(columns, targetClass, targetAlias, field.getName());
+                        }
+                    }
+                }
         }
 
         // Monta a instrução SQL final
         StringBuilder sql = new StringBuilder();
-        sql.append("SELECT\n  ").append(String.join(",\n  ", columns));
-        sql.append("\nFROM ").append(mainTable).append(" ").append(mainAlias);
-        for (String join : joins) {
+        sql.append("SELECT\n  ").
+
+                append(String.join(",\n  ", columns));
+        sql.append("\nFROM ").
+
+                append(mainTable).
+
+                append(" ").
+
+                append(mainAlias);
+        for (
+                String join : joins) {
             sql.append("\n").append(join);
         }
 
@@ -397,4 +416,20 @@ public class SqlJoinBuilderApp {
     }
 
 
+    private <T extends Annotation> T findAnnotation(Field field, Class<T> annotationClass) {
+        if (field.isAnnotationPresent(annotationClass)) {
+            return field.getAnnotation(annotationClass);
+        }
+        String fieldName = field.getName();
+        String getterName = "get" + Character.toUpperCase(fieldName.charAt(0)) + fieldName.substring(1);
+        try {
+            Method getter = field.getDeclaringClass().getMethod(getterName);
+            if (getter.isAnnotationPresent(annotationClass)) {
+                return getter.getAnnotation(annotationClass);
+            }
+        } catch (NoSuchMethodException ignored) {
+            // Sem getter padrão
+        }
+        return null;
+    }
 }
